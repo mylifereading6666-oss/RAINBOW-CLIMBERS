@@ -10,7 +10,7 @@ const version = readJson("../version.json");
 const integration = readJson("../integration.json");
 const game = read("game.js");
 
-const appVersion = game.match(/APP_VERSION\\s*=\\s*["']([^"']+)["']/)?.[1];
+const appVersion = game.match(/APP_VERSION\s*=\s*["']([^"']+)["']/)?.[1];
 assert.ok(appVersion, "APP_VERSION must be declared in game.js");
 assert.equal(pkg.version, version.version, "package.json and version.json must match");
 assert.equal(appVersion, version.version, "game.js and version.json must match");
