@@ -178,7 +178,7 @@ function setupDecalDrawing(){
  $("characterDecal").addEventListener("input",renderDecalCanvas);$("characterDecalShape").addEventListener("change",()=>{renderDecalCanvas();renderCharacterPreview();});$("characterDecalColor").addEventListener("input",()=>{renderDecalCanvas();renderCharacterPreview();});
 }
 function renderCharacterPreview(){
- const host=$("characterPreview");if(!host||!window.THREE)return;
+ const host=$("characterPreview");if(!host)return;
  if(!characterPreviewRenderer){characterPreviewScene=new THREE.Scene();characterPreviewScene.background=new THREE.Color(0x222b50);characterPreviewCamera=new THREE.PerspectiveCamera(38,1,.1,30);characterPreviewCamera.position.set(0,1.6,5.4);characterPreviewCamera.lookAt(0,.85,0);characterPreviewRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false});characterPreviewRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));characterPreviewRenderer.setSize(Math.max(240,host.clientWidth||300),260);host.innerHTML="";host.appendChild(characterPreviewRenderer.domElement);characterPreviewScene.add(new THREE.HemisphereLight(0xffffff,0x485080,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(-3,5,5);characterPreviewScene.add(light);}
  const w=Math.max(240,host.clientWidth||300);characterPreviewRenderer.setSize(w,260,false);characterPreviewCamera.aspect=w/260;characterPreviewCamera.updateProjectionMatrix();
  if(characterPreviewMesh){characterPreviewScene.remove(characterPreviewMesh);characterPreviewMesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}});}
