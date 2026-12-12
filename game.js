@@ -526,12 +526,64 @@ function updateClimbHazards(dt){
  }
 }
 function updateClimbBots(dt){
- const mult=activeDiff==="EASY"?.92:activeDiff==="NORMAL"?1:1.08;
- for(const b of bots){if(b.fallen||b.finished)continue;const next=Math.min(12,Math.floor(b.progress)+1),np=platforms[next];
-  if(b.stun>0){b.stun-=dt;b.mesh.position.x+=(b.kvx||0)*dt;b.mesh.position.z+=(b.kvz||0)*dt;b.kvy=(b.kvy||0)-18*dt;b.mesh.position.y+=b.kvy*dt;}
-  else{b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,np.userData.x,Math.min(1,dt*2.2));b.mesh.position.z=THREE.MathUtils.lerp(b.mesh.position.z,np.userData.z,Math.min(1,dt*2.2));if(b.grounded){b.kvy=10.1;b.grounded=false;}b.kvy=(b.kvy||0)-18*dt;b.mesh.position.y+=b.kvy*dt;b.progress+=b.baseSpeed*mult*dt;}
-  if(b.kvy<=0){const top=np.userData.y+.48;if(Math.abs(b.mesh.position.x-np.userData.x)<np.userData.w/2-.35&&Math.abs(b.mesh.position.z-np.userData.z)<np.userData.d/2-.35&&b.mesh.position.y<=top+.3){b.mesh.position.y=top;b.kvy=0;b.grounded=true;b.progress=Math.max(b.progress,next);}}
-  if(b.mesh.position.y<lavaLevel+1.1){eliminateBot(b);continue;}if(b.progress>=12)b.finished=true;
+ const difficulty=activeDiff==="EASY"?{steer:3.8,jump:10.4}:{NORMAL:{steer:3.2,jump:10.2},HARD:{steer:2.7,jump:10.0}}[activeDiff]||{steer:3.2,jump:10.2};
+ for(const b of bots){
+  if(b.fallen||b.finished)continue;
+  b.stun=Math.max(0,(b.stun||0)-dt);
+  const wasY=b.mesh.position.y;
+  if(b.stun>0){
+   b.mesh.position.x+=(b.kvx||0)*dt;
+   b.mesh.position.z+=(b.kvz||0)*dt;
+   b.kvy=(b.kvy||0)-18*dt;
+   b.mesh.position.y+=b.kvy*dt;
+  }else{
+   if(b.grounded){
+    const current=Math.max(0,Math.min(12,Math.floor(b.progress+0.001)));
+    const target=Math.min(12,current+1);
+    if(target>current){
+     b.jumpTargetStage=target;
+     b.kvy=difficulty.jump;
+     b.grounded=false;
+    }
+   }
+   if(!b.grounded&&b.jumpTargetStage!==null&&b.jumpTargetStage!==undefined){
+    const target=platforms[b.jumpTargetStage];
+    if(target){
+     const steer=Math.min(1,dt*difficulty.steer*(0.85+(b.baseSpeed||1)*0.3));
+     b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,target.userData.x,steer);
+     b.mesh.position.z=THREE.MathUtils.lerp(b.mesh.position.z,target.userData.z,steer);
+    }
+   }
+   b.kvy=(b.kvy||0)-18*dt;
+   b.mesh.position.y+=b.kvy*dt;
+  }
+  let landed=-1;
+  if((b.kvy||0)<=0){
+   for(let i=0;i<platforms.length;i++){
+    const p=platforms[i],u=p.userData,top=u.y;
+    const withinX=Math.abs(b.mesh.position.x-u.x)<u.w/2-.35;
+    const withinZ=Math.abs(b.mesh.position.z-u.z)<u.d/2-.35;
+    if(withinX&&withinZ&&wasY>=top-.05&&b.mesh.position.y<=top+.22){
+     landed=i;break;
+    }
+   }
+  }
+  if(landed>=0){
+   const p=platforms[landed];
+   b.mesh.position.y=p.userData.y+.48;
+   b.kvy=0;b.grounded=true;
+   b.progress=Math.max(b.progress,landed);
+   b.jumpTargetStage=null;
+   b.kvx=0;b.kvz=0;
+  }else if(b.mesh.position.y<lavaLevel+1.1){
+   eliminateBot(b);continue;
+  }else if(b.mesh.position.y< -8){
+   eliminateBot(b);continue;
+  }
+  if(b.progress>=12&&b.grounded&&!b.fallen){
+   b.finished=true;
+   matchResults.push({name:b.name,progress:100,player:false});
+  }
  }
 }
 function movePlayer(dt){if(activeCourse==="lava"){moveClimbPlayer(dt);return;}let ix=0,iz=0;if(keys.KeyA||keys.ArrowLeft)ix--;if(keys.KeyD||keys.ArrowRight)ix++;if(keys.KeyW||keys.ArrowUp)iz--;if(keys.KeyS||keys.ArrowDown)iz++;ix+=padInput.x;iz+=padInput.y;const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len;}const speed=7.2;player.position.x=clamp(player.position.x+ix*speed*dt,-3.5,3.5);player.position.z+=iz*speed*dt;player.position.z=Math.min(2,player.position.z);
