@@ -13,6 +13,7 @@ const appVersion = game.match(/APP_VERSION\s*=\s*["']([^"']+)["']/)?.[1];
 assert.ok(appVersion, "APP_VERSION must be declared in game.js");
 assert.equal(pkg.version, version.version, "package.json and version.json must match");
 assert.equal(appVersion, version.version, "game.js and version.json must match");
+assert.ok(game.includes('if(!/^\\d+\\.\\d+\\.\\d+$/.test(latest))'), "Supabase version validation must use a numeric semantic-version regex");
 assert.ok(game.includes('const result=await gameApi("session-check")'), "admin achievements must validate the admin session through the game API");
 assert.ok(game.includes('result.ok===true&&result.role==="admin"'), "admin achievements must require a verified admin role");
 assert.ok(game.includes('adminAchievementsMode?ACH.map(a=>a.id):saveData.onlineUnlocked[d]'), "admin achievements must display every achievement as unlocked");
