@@ -172,10 +172,10 @@ function setupDecalDrawing(){
  const canvas=$("characterDecalCanvas");if(!canvas||canvas.dataset.bound)return;canvas.dataset.bound="1";let active=null;
  const point=e=>{const r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))};};
  canvas.addEventListener("pointerdown",e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);active={color:$("characterDecalColor").value,width:Number($("characterDecalWidth").value),points:[point(e)]};characterDecalPaths.push(active);renderDecalCanvas();renderCharacterPreview();});
- canvas.addEventListener("pointermove",e=>{if(!active)return;active.points.push(point(e));if(active.points.length>100)active.points.shift();renderDecalCanvas();renderCharacterPreview();});
+ canvas.addEventListener("pointermove",e=>{if(!active)return;active.points.push(point(e));if(active.points.length>80)active.points.shift();renderDecalCanvas();renderCharacterPreview();});
  const stop=()=>{active=null};canvas.addEventListener("pointerup",stop);canvas.addEventListener("pointercancel",stop);
  $("characterDecalClear").onclick=()=>{characterDecalPaths=[];renderDecalCanvas();renderCharacterPreview();};
- $("characterDecal").addEventListener("input",renderDecalCanvas);$("characterDecalShape").addEventListener("change",renderDecalCanvas);$("characterDecalColor").addEventListener("input",renderDecalCanvas);
+ $("characterDecal").addEventListener("input",renderDecalCanvas);$("characterDecalShape").addEventListener("change",()=>{renderDecalCanvas();renderCharacterPreview();});$("characterDecalColor").addEventListener("input",()=>{renderDecalCanvas();renderCharacterPreview();});
 }
 function renderCharacterPreview(){
  const host=$("characterPreview");if(!host||!window.THREE)return;
