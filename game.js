@@ -85,7 +85,7 @@ async function saveAndReload(mode){
  $("versionMismatchText").textContent="ゲームデータを保存しました。更新ページを読み込んでいます…";
  const latest=window.RAINBOW_LATEST_VERSION||APP_VERSION;
  if(mode==="clear"&&"caches"in window){
-  try{const keys=await caches.keys();await Promise.all(keys.map(key=>caches.delete(key)));}catch(error){console.warn("CacheStorage削除失敗",error);}
+  try{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith("rainbow-climbers-")).map(key=>caches.delete(key)));}catch(error){console.warn("CacheStorage削除失敗",error);}
  }
  const target=new URL("./",location.href);
  target.searchParams.set("update",latest);
