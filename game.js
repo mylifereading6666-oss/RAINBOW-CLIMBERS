@@ -3,7 +3,7 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION="4.0.15";
+const APP_VERSION="4.0.16";
 const INTEGRATION_VERSION="2026.12.12.21";
 const UPDATE_FEED_URL='https://urlkupivhliwzdgdkygr.supabase.co/rest/v1/aev_app_updates';
 const UPDATE_FEED_API_KEY='sb_publishable_Hsa7Z6eelekaDsuCL1DAyQ_bDW3c-Bq';
@@ -288,10 +288,11 @@ let onlineSessionToken="",onlineSessionKind="",onlineNickname="",onlineActorKey=
 function getOnlineSession(){const admin=localStorage.getItem(ADMIN_SESSION_KEY)||"",player=localStorage.getItem(PLAYER_SESSION_KEY)||"";if(admin)return{token:admin,kind:"admin"};if(player)return{token:player,kind:"player"};return null;}
 const PLAYER_AUTH_API="https://urlkupivhliwzdgdkygr.supabase.co/functions/v1/player-auth";
 let selectedCharacterAppearance=null,selectedCharacterId="",accessoryCatalogCache=[],characterChoiceCache=[],characterSelectionPromise=Promise.resolve();
-async function playerAuthRequest(payload){const token=localStorage.getItem(PLAYER_SESSION_KEY)||"";if(!token)throw new Error("AevOmikujiアカウントでログインしてください。");const res=await fetch(PLAYER_AUTH_API,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify(payload)});let data={};try{data=await res.json()}catch{}if(!res.ok)throw new Error(data.error||"アカウントデータの取得に失敗しました。");return data;}
+function getCharacterSessionToken(){return localStorage.getItem(ADMIN_SESSION_KEY)||localStorage.getItem(PLAYER_SESSION_KEY)||"";}
+async function playerAuthRequest(payload){const token=getCharacterSessionToken();if(!token)throw new Error("AevOmikujiまたは管理者としてログインしてください。");const res=await fetch(PLAYER_AUTH_API,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify(payload)});let data={};try{data=await res.json()}catch{}if(!res.ok)throw new Error(data.error||"アカウントデータの取得に失敗しました。");return data;}
 async function loadCharacterChoices(){
  const selects=[$("botCharacter"),$("onlineCharacter")].filter(Boolean);
- const token=localStorage.getItem(PLAYER_SESSION_KEY)||"";
+ const token=getCharacterSessionToken();
  if(!token){characterChoiceCache=[];for(const select of selects){[...select.options].filter(option=>option.dataset.customCharacter==="1").forEach(option=>option.remove());if(select.value.startsWith("custom:"))select.value="0";}selectedCharacterId="";selectedCharacterAppearance=null;return[];}
  try{
   const data=await playerAuthRequest({action:"character-list"});
@@ -322,7 +323,7 @@ async function loadCharacterChoices(){
  }catch(e){console.warn("Custom character choices failed:",e);return characterChoiceCache;}
 }
 async function loadActiveCharacterAppearance(selectId){
- const token=localStorage.getItem(PLAYER_SESSION_KEY)||"";
+ const token=getCharacterSessionToken();
  if(!token){selectedCharacterId="";selectedCharacterAppearance=null;return;}
  try{
   await loadCharacterChoices();
@@ -380,7 +381,7 @@ async function loadCharacterEditor(){
    }
   }else{
    const empty=document.createElement("p");empty.className="small";
-   empty.textContent="所持アクセサリーがありません。AevOmikujiでおみくじ・クエストに挑戦して集めてください。";
+   empty.textContent=localStorage.getItem(ADMIN_SESSION_KEY)?"管理者専用キャラクターは管理者アカウントに保存されます。プレイヤー用アカウントを紐づけていない場合、アクセサリーは装備できませんが、体色・デカール・自由描画で作成できます。":"所持アクセサリーがありません。AevOmikujiでおみくじ・クエストに挑戦して集めてください。";
    choices.append(empty);
   }
   const categoryFilter=$("characterAccessoryCategory");
