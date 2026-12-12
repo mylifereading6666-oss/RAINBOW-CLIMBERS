@@ -17,6 +17,7 @@ assert.ok(game.includes('const result=await gameApi("session-check")'), "admin a
 assert.ok(game.includes('result.ok===true&&result.role==="admin"'), "admin achievements must require a verified admin role");
 assert.ok(game.includes('adminAchievementsMode?ACH.map(a=>a.id):saveData.onlineUnlocked[d]'), "admin achievements must display every achievement as unlocked");
 assert.ok(game.includes('adminAchievementsMode?CATS.map(c=>c.id):saveData.onlineTrophies[d]'), "admin achievements must display every category trophy as unlocked");
+assert.ok(game.includes('adminAchievementsMode=false;adminAchievementVerified=true;adminAchievementCheckPromise=null;'), "admin achievement display mode must reset on logout and player login");
 const forwardMove = game.slice(game.indexOf("function movePlayer(dt){"), game.indexOf("function eliminateBot"));
 assert.ok(forwardMove.includes("const wasY=player.position.y;"), "forward course must capture previous player Y before landing collision checks");
 assert.ok(forwardMove.includes("jumpBufferRemaining"), "forward course must preserve buffered jump input while moving");
