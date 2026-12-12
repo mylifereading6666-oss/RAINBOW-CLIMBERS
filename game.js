@@ -3,7 +3,7 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION = "1.2.2";
+const APP_VERSION = "1.2.3";
 window.RAINBOW_COMPATIBILITY_ALLOWED=false;
 document.addEventListener("click",event=>{if(window.RAINBOW_COMPATIBILITY_ALLOWED)return;const target=event.target instanceof Element?event.target.closest("button,a") : null;if(!target)return;if(target.id==="clearCacheReload"||target.id==="freshReload")return;event.preventDefault();event.stopImmediatePropagation();},true);
 const DIFFS = ["EASY","NORMAL","HARD"];
@@ -67,6 +67,63 @@ function persist(){
   if(status)status.textContent="保存失敗："+(error?.message||"ストレージ容量・設定を確認してください");
   return false;
  }
+}
+
+
+function buildBackupPayload(){
+ const payload={format:"RAINBOW-CLIMBERS-SAVE",formatVersion:1,exportedAt:new Date().toISOString(),data:saveData};
+ return JSON.stringify(payload,null,2);
+}
+function exportGameBackup(){
+ try{
+  if(!persist())throw new Error("現在のゲームデータを保存できませんでした");
+  const blob=new Blob([buildBackupPayload()],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="rainbow-climbers-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $("backupStatus").textContent="バックアップを書き出しました。ファイルを安全な場所に保管してください。";
+ }catch(error){$("backupStatus").textContent="書き出し失敗："+(error?.message||"不明なエラー");}
+}
+function normalizeBackupData(raw){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))throw new Error("バックアップ形式が正しくありません");
+ const source=raw.format==="RAINBOW-CLIMBERS-SAVE"?raw.data:raw;
+ if(!source||typeof source!=="object"||Array.isArray(source))throw new Error("セーブデータが見つかりません");
+ const base=defaultSaveData();
+ const numericKeys=Object.keys(base.stats.EASY);
+ for(const d of DIFFS){
+  for(const group of ["stats","onlineStats"]){
+   const row=source[group]?.[d];
+   if(row&&typeof row==="object")for(const key of numericKeys){
+    const n=Number(row[key]);if(Number.isFinite(n)&&n>=0)base[group][d][key]=Math.min(1000000000,Math.floor(n));
+   }
+  }
+  for(const group of ["unlocked","onlineUnlocked","trophies","onlineTrophies","tracked"]){
+   const allowed=group.includes("Trophies")||group==="trophies"?CATS.map(c=>c.id):ACH.map(a=>a.id);
+   const values=source[group]?.[d];
+   if(Array.isArray(values))base[group][d]=[...new Set(values.filter(x=>typeof x==="string"&&allowed.includes(x)))];
+  }
+  base.tracked[d]=base.tracked[d].slice(0,3);
+ }
+ base.savedAt=typeof source.savedAt==="string"?source.savedAt:null;
+ return base;
+}
+async function importGameBackup(file){
+ if(!file)return;
+ const status=$("backupStatus");
+ try{
+  if(file.size>2*1024*1024)throw new Error("ファイルサイズが大きすぎます（上限2MB）");
+  const raw=JSON.parse(await file.text());
+  if(raw?.format!=="RAINBOW-CLIMBERS-SAVE"||raw?.formatVersion!==1)throw new Error("RAINBOW CLIMBERSの対応バックアップではありません");
+  const restored=normalizeBackupData(raw);
+  if(!confirm("この端末の現在のゲームデータを、バックアップの内容で置き換えます。先に現在のデータをバックアップしましたか？"))return;
+  const previous=saveData;
+  saveData=restored;
+  if(!persist()){saveData=previous;throw new Error("復元データを端末に保存できませんでした");}
+  renderTracked();
+  if($("achievements")?.classList.contains("active"))renderAchievements();
+  status.textContent="復元しました。実績・進捗・追跡設定を読み込みました。";
+ }catch(error){status.textContent="復元失敗："+(error?.message||"ファイルを確認してください");}
+ finally{$("backupFile").value="";}
 }
 
 async function initializeVersionSystem(){
@@ -582,5 +639,6 @@ $("onlineBack").addEventListener("click",async()=>{await leaveOnlineMatch();stop
 $("onlineJoin").addEventListener("click",joinOnlineMatch);$("nicknameSave").addEventListener("click",saveOnlineNickname);$("gameSupportBtn").addEventListener("click",openGameSupport);initGameSupportHandlers();
 $("onlineLeave").addEventListener("click",leaveOnlineMatch);
 $("characterEditorBtn").addEventListener("click",()=>{showScreen("characterEditor");loadCharacterEditor();});$("characterBack").addEventListener("click",()=>showScreen("home"));$("characterSave").addEventListener("click",saveCharacterEditor);$("characterDelete").addEventListener("click",deleteCharacterEditor);$("botBtn").addEventListener("click",()=>showScreen("botLobby"));$("botBack").addEventListener("click",()=>showScreen("home"));$("botStart").addEventListener("click",()=>startGame(false));$("achievementsBtn").addEventListener("click",()=>{renderAchievements();showScreen("achievements");});$("backHome").addEventListener("click",()=>showScreen("home"));$("howBtn").addEventListener("click",()=>showScreen("how"));$("howBack").addEventListener("click",()=>showScreen("home"));$("achDifficulty").addEventListener("change",renderAchievements);$("achCategory").addEventListener("change",renderAchievements);$("achievementList").addEventListener("click",e=>{const b=e.target.closest("[data-track]");if(b)toggleTrack(b.dataset.track);});$("quit").addEventListener("click",()=>{if(confirm("レースを終了しますか？今回の順位を確定します。")){finishPlayer(false);}});$("watch").addEventListener("click",beginSpectating);$("eliminationAgain").addEventListener("click",finishAtElimination);$("eliminationHome").addEventListener("click",()=>{finishAtElimination();});$("again").addEventListener("click",async()=>{if(activeMatchIsOnline){await leaveOnlineMatch();showScreen("onlineLobby");}else showScreen("botLobby");});$("resultHome").addEventListener("click",home);setupControls();renderTracked();
+$("backupExportBtn").addEventListener("click",exportGameBackup);$("backupImportBtn").addEventListener("click",()=>$("backupFile").click());$("backupFile").addEventListener("change",e=>importGameBackup(e.target.files?.[0]));
 $("saveGameBtn").addEventListener("click",()=>{const ok=persist();$("saveStatus").textContent=ok?"保存完了："+new Date(saveData.savedAt).toLocaleString("ja-JP"):"保存に失敗しました。端末の空き容量・ブラウザー設定を確認してください。";});
 refreshLoginStatus();refreshLoginStatus();initializeVersionSystem();
