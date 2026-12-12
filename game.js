@@ -425,7 +425,19 @@ function makeAccessoryModel(item,appearance){
    if(key==="shirt_star"){add(new THREE.OctahedronGeometry(.16),accent,0,.64,.51);}
   }
  }else if(cat==="shoes"){
-  for(const side of [-1,1]){add(new THREE.BoxGeometry(.34,.2,.48),mat,side*.22,.09,.1);add(new THREE.BoxGeometry(.34,.055,.49),accent,side*.22,.025,.1);if(key==="shoes_high_top"||key==="shoes_comet"||key==="shoes_lightning")add(new THREE.BoxGeometry(.28,.18,.08),accent,side*.22,.17,-.02);}
+  for(const side of [-1,1]){
+   if(key==="shoes_sneakers"){
+    const upper=add(new THREE.BoxGeometry(.36,.22,.5),mat,side*.22,.105,.1);upper.rotation.x=-.06;
+    add(new THREE.BoxGeometry(.38,.065,.53),accent,side*.22,.025,.1);
+    add(new THREE.SphereGeometry(.16,12,8),mat,side*.22,.12,.31);
+    for(let lace=0;lace<3;lace++)add(new THREE.BoxGeometry(.19,.025,.035),accent,side*.22,.19,.02+lace*.09);
+    add(new THREE.BoxGeometry(.32,.035,.05),accent,side*.22,.23,-.08);
+   }else{
+    add(new THREE.BoxGeometry(.34,.2,.48),mat,side*.22,.09,.1);
+    add(new THREE.BoxGeometry(.34,.055,.49),accent,side*.22,.025,.1);
+    if(key==="shoes_high_top"||key==="shoes_comet"||key==="shoes_lightning")add(new THREE.BoxGeometry(.28,.18,.08),accent,side*.22,.17,-.02);
+   }
+  }
  }else if(cat==="hair"){
   add(new THREE.SphereGeometry(.39,18,12,0,Math.PI*2,0,Math.PI/2),mat,0,1.02,-.02);
   if(key==="hair_twin"){for(const side of [-1,1])add(new THREE.SphereGeometry(.18,12,10),mat,side*.37,.98,-.02);}
