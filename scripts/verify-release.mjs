@@ -24,6 +24,7 @@ for (const marker of [
   "matchmaking-resume",
   "const resumeState=resume?onlineResumeState:null",
   "onlineFinished=!!resumeState?.finished",
+  "target:$(\"characterDecalTarget\").value",
   "state-update",
   "state-poll",
 ]) {
