@@ -225,16 +225,24 @@ async function initializeVersionSystem(){
 async function saveAndReload(mode){
  const ok=persist();
  if(!ok){$("versionMismatchText").textContent="保存できませんでした。更新を中止しました。端末の空き容量やブラウザー設定を確認してください。";return;}
- if(mode==="normal"){$("versionMismatchText").textContent="ゲームデータを保存しました。キャッシュを削除せず通常の再読み込みを行います…";location.reload();return;}if(mode==="bypass"){$("versionMismatchText").textContent="ゲームデータを保存しました。キャッシュを使用せず最新版を読み込んでいます…";const target=new URL("./",location.href);target.searchParams.set("nocache",String(Date.now()));location.replace(target.href);return;}
- $("versionMismatchText").textContent="ゲームデータを保存しました。更新ページを読み込んでいます…";
- const latest=window.RAINBOW_LATEST_VERSION||APP_VERSION;
- if(mode==="clear"&&"caches"in window){
-  try{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith("rainbow-climbers-")).map(key=>caches.delete(key)));}catch(error){console.warn("CacheStorage削除失敗",error);}
- }
- const target=new URL("./",location.href);
- target.searchParams.set("update",latest);
- target.searchParams.set("reload",String(Date.now()));
- location.replace(target.href);
+ try{
+  await saveWriteQueue;
+  const localCopy=!!localStorage.getItem(STORE);
+  if(!localCopy&&!saveDbReady)throw new Error("端末内ストレージへの保存を確認できませんでした");
+  if(mode==="normal"){$("versionMismatchText").textContent="ゲームデータを保存しました。キャッシュを削除せず通常の再読み込みを行います…";location.reload();return;}
+  if(mode==="bypass"){$("versionMismatchText").textContent="ゲームデータを保存しました。キャッシュを使用せず最新版を読み込んでいます…";const target=new URL("./",location.href);target.searchParams.set("nocache",String(Date.now()));location.replace(target.href);return;}
+  $("versionMismatchText").textContent="ゲームデータの保存を確認しました。キャッシュを削除しています…";
+  if(mode==="clear"){
+   if(!("caches"in window))throw new Error("このブラウザーはCacheStorageに対応していません。キャッシュ削除を実行できませんでした。");
+   const keys=await caches.keys();
+   await Promise.all(keys.filter(key=>key.startsWith("rainbow-climbers-")).map(key=>caches.delete(key)));
+  }
+  const latest=window.RAINBOW_LATEST_VERSION||APP_VERSION;
+  const target=new URL("./",location.href);
+  target.searchParams.set("update",latest);
+  target.searchParams.set("reload",String(Date.now()));
+  location.replace(target.href);
+ }catch(error){$("versionMismatchText").textContent="保存またはキャッシュ削除に失敗したため、再読み込みを中止しました："+(error?.message||"不明なエラー");console.error(error);}
 }
 $("clearCacheReload").addEventListener("click",()=>saveAndReload("clear"));
 $("normalReload").addEventListener("click",()=>saveAndReload("normal"));
