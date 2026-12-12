@@ -108,23 +108,26 @@ async function initializeIndexedDbSave(){
 void initializeIndexedDbSave();
 let characterPreviewRenderer=null,characterPreviewScene=null,characterPreviewCamera=null,characterPreviewMesh=null,characterDecalPaths=[],characterPreviewRotation=0,characterPreviewPointer=null;
 function persist(){
+ let localSaved=false,localError=null;
  try{
   saveData.schema=3;saveData.savedAt=new Date().toISOString();
   const snapshot=JSON.parse(JSON.stringify(saveData));
-  localStorage.setItem(STORE,JSON.stringify(snapshot));
+  try{localStorage.setItem(STORE,JSON.stringify(snapshot));localSaved=true;}catch(error){localError=error;}
   if("indexedDB" in window){
    saveWriteQueue=saveWriteQueue.catch(()=>{}).then(async()=>{
     const db=await openSaveDatabase();
     await idbSaveRecord(db,{id:"primary",data:snapshot,updatedAt:snapshot.savedAt,schema:3});
     saveDbReady=true;
+    const status=$("saveStatus");
+    if(status)status.textContent="保存済み："+new Date(snapshot.savedAt).toLocaleString("ja-JP")+"（IndexedDB）";
    }).catch(error=>{saveDbReady=false;console.warn("IndexedDB save failed",error);});
   }
   const status=$("saveStatus");
-  if(status)status.textContent="保存済み："+new Date(saveData.savedAt).toLocaleString("ja-JP")+(saveDbReady?"（IndexedDB）":"");
-  return true;
+  if(status)status.textContent=localSaved?"保存済み："+new Date(saveData.savedAt).toLocaleString("ja-JP")+(saveDbReady?"（IndexedDB）":""):"IndexedDBへ保存しています…";
+  return localSaved||("indexedDB" in window);
  }catch(error){
   const status=$("saveStatus");
-  if(status)status.textContent="保存失敗："+(error?.message||"ストレージ容量・設定を確認してください");
+  if(status)status.textContent="保存失敗："+(error?.message||localError?.message||"ストレージ容量・設定を確認してください");
   return false;
  }
 }
