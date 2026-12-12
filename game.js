@@ -2,7 +2,6 @@ import * as THREE from "three";
 
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
-const ADMIN_API = "https://urlkupivhliwzdgdkygr.supabase.co/functions/v1/player-auth";
 const ADMIN_SESSION_KEY = "aevomikuji.admin.session.v1";
 const PLAYER_SESSION_KEY = "aevomikuji.auth.session.v1";
 const GAME_API = "https://urlkupivhliwzdgdkygr.supabase.co/functions/v1/rainbow-climbers-api";
