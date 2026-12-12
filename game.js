@@ -78,11 +78,22 @@ function updateBots(dt){
    b.mesh.position.z+=b.kvz*dt;
    b.mesh.position.y+=b.kvy*dt;
   }else{
-   const wobble=Math.sin(performance.now()*.001+b.progress*2)*.5;
-   const targetX=Math.sin((b.progress+1)*.7)*2.1+wobble*.3;
-   b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,targetX,dt*(activeDiff==="HARD"?2.8:1.4));
+   const stage=Math.min(platforms.length-1,Math.floor(b.progress));
+   const nextStage=Math.min(platforms.length-1,stage+1);
+   const phase=b.progress-stage;
+   const currentPlatform=platforms[stage];
+   const nextPlatform=platforms[nextStage];
+   const targetX=THREE.MathUtils.lerp(currentPlatform.userData.x,nextPlatform.userData.x,phase);
+   b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,targetX,Math.min(1,dt*(activeDiff==="HARD"?3.8:2.8)));
    b.progress+=b.baseSpeed*mult*dt;
    b.mesh.position.z=b.startZ-b.progress*7.2;
+   const jumpStage=Math.floor(b.progress);
+   const jumpPhase=b.progress-jumpStage;
+   if(b.grounded&&jumpStage<platforms.length-1&&jumpPhase>=.48&&jumpPhase<.72&&b.lastJumpStage!==jumpStage){
+    b.kvy=8.3;
+    b.grounded=false;
+    b.lastJumpStage=jumpStage;
+   }
    b.kvy=(b.kvy||0)-19*dt;
    b.mesh.position.y+=b.kvy*dt;
   }
@@ -107,7 +118,7 @@ function updateBots(dt){
    if(b.stun<=0&&b.mesh.position.distanceTo(h.mesh.position)<.95&&b.mesh.position.y<h.mesh.position.y+1){
     const dx=b.mesh.position.x-h.mesh.position.x,dz=b.mesh.position.z-h.mesh.position.z;
     const len=Math.hypot(dx,dz)||1;
-    b.stun=.9;b.kvx=dx/len*7.5;b.kvz=dz/len*7.5;b.kvy=4.5;
+    b.stun=.9;b.kvx=dx/len*7.5;b.kvz=dz/len*7.5;b.kvy=4.5;b.grounded=false;
    }
   }
   if(b.progress>12.5&&b.mesh.position.y>0&&!b.fallen){
