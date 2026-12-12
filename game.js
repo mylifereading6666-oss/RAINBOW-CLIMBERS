@@ -104,6 +104,16 @@ function seededRandom(seed){
 const ADMIN_SESSION_KEY = "aevomikuji.admin.session.v1";
 const PLAYER_SESSION_KEY = "aevomikuji.auth.session.v1";
 const GAME_API = "https://urlkupivhliwzdgdkygr.supabase.co/functions/v1/rainbow-climbers-api";
+const COLORS = [0xff8a35,0xf04444,0x9255d9,0x397be8,0xffd83d,0x46c978,0x50d9e8];
+let verifiedAdmin=false,startCountdownTimer=null;
+async function verifyAdminSession(){
+ const session=getOnlineSession();
+ if(!session){verifiedAdmin=false;return false;}
+ onlineSessionToken=session.token;onlineSessionKind=session.kind;
+ try{const checked=await gameApi("session-check");verifiedAdmin=checked.role==="admin";return verifiedAdmin;}
+ catch{verifiedAdmin=false;return false;}
+}
+
 let onlineMatchId=null,onlinePollTimer=null,onlineHeartbeatTimer=null,onlineMatchSnapshot=null,onlineRaceStarted=false;
 let onlineSessionToken="",onlineSessionKind="",onlineNickname="",onlineActorKey="",onlineProfileReady=false,onlineStateTimer=null,remotePlayers=[],onlineResumeState=null,onlineFinished=false,onlineFinishedAt=null,onlineSyncBusy=false;
 function getOnlineSession(){const admin=localStorage.getItem(ADMIN_SESSION_KEY)||"",player=localStorage.getItem(PLAYER_SESSION_KEY)||"";if(admin)return{token:admin,kind:"admin"};if(player)return{token:player,kind:"player"};return null;}
