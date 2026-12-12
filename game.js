@@ -210,7 +210,10 @@ async function initializeVersionSystem(){
   const integrationResponse=await fetch("https://mylifereading6666-oss.github.io/AevOmikuji/integration.json?check="+Date.now(),{cache:"no-store"});
   if(!integrationResponse.ok)throw new Error("AevOmikujiの互換性情報を取得できません");
   const integration=await integrationResponse.json();
-  if(integration.integration_version!=="2026.12.12.6"||integration.required_game_version!==APP_VERSION||integration.app_version!=="3.63"){
+  const aevVersionResponse=await fetch("https://mylifereading6666-oss.github.io/AevOmikuji/version.json?check="+Date.now(),{cache:"no-store"});
+  if(!aevVersionResponse.ok)throw new Error("AevOmikujiの公開バージョンを取得できません");
+  const aevVersion=await aevVersionResponse.json();
+  if(integration.integration_version!=="2026.12.12.6"||integration.required_game_version!==APP_VERSION||integration.app_version!==String(aevVersion.version||"")){
    $("versionMismatchText").textContent="AevOmikujiとRAINBOW CLIMBERSの互換バージョンが一致しません。両方を最新版に更新してください。";
    $("versionLatest").textContent="AevOmikuji互換バージョン："+String(integration.integration_version||"不明");
    showScreen("versionMismatch");
