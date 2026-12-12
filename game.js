@@ -80,7 +80,16 @@ async function initializeVersionSystem(){
    window.RAINBOW_LATEST_VERSION=latest;
    showScreen("versionMismatch");
   }else if(current)current.textContent="最新バージョン：v"+APP_VERSION;
- }catch(error){if(current)current.textContent="バージョン確認不可（現在 v"+APP_VERSION+"）";console.warn(error);}
+  const integrationResponse=await fetch("https://mylifereading6666-oss.github.io/AevOmikuji/integration.json?check="+Date.now(),{cache:"no-store"});
+  if(!integrationResponse.ok)throw new Error("AevOmikujiの互換性情報を取得できません");
+  const integration=await integrationResponse.json();
+  if(integration.integration_version!=="2026.12.12.1"){
+   $("versionMismatchText").textContent="AevOmikujiとRAINBOW CLIMBERSの互換バージョンが一致しません。両方を最新版に更新してください。";
+   $("versionLatest").textContent="AevOmikuji互換バージョン："+String(integration.integration_version||"不明");
+   showScreen("versionMismatch");
+   window.RAINBOW_COMPATIBILITY_BLOCKED=true;
+  }else window.RAINBOW_COMPATIBILITY_BLOCKED=false;
+ }catch(error){if(current)current.textContent="バージョン確認不可（現在 v"+APP_VERSION+"）";$("versionMismatchText").textContent="バージョン確認に失敗しました。ネットワークを確認して再読み込みしてください。";showScreen("versionMismatch");window.RAINBOW_COMPATIBILITY_BLOCKED=true;console.warn(error);}
 }
 async function saveAndReload(mode){
  const ok=persist();
