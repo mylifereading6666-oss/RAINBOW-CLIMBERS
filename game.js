@@ -80,38 +80,46 @@ function updateBots(dt){
   }else{
    const stage=Math.min(platforms.length-1,Math.floor(b.progress));
    const nextStage=Math.min(platforms.length-1,stage+1);
-   const phase=b.progress-stage;
    const currentPlatform=platforms[stage];
    const nextPlatform=platforms[nextStage];
-   const targetX=THREE.MathUtils.lerp(currentPlatform.userData.x,nextPlatform.userData.x,phase);
-   b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,targetX,Math.min(1,dt*(activeDiff==="HARD"?3.8:2.8)));
+   if(b.grounded){
+    const phase=clamp(b.progress-stage,0,1);
+    const targetX=THREE.MathUtils.lerp(currentPlatform.userData.x,nextPlatform.userData.x,phase);
+    b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,targetX,Math.min(1,dt*2.8));
+    const jumpEdge=currentPlatform.userData.z-currentPlatform.userData.d/2+.95;
+    if(stage<platforms.length-1&&b.mesh.position.z<=jumpEdge){
+     b.kvy=10.5;
+     b.grounded=false;
+     b.jumpTargetStage=nextStage;
+     b.lastJumpStage=stage;
+    }
+   }else if(b.jumpTargetStage!==undefined&&b.jumpTargetStage!==null){
+    const landingPlatform=platforms[b.jumpTargetStage];
+    b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,landingPlatform.userData.x,Math.min(1,dt*3.2));
+   }
    b.progress+=b.baseSpeed*mult*dt;
    b.mesh.position.z=b.startZ-b.progress*7.2;
-   const jumpStage=Math.min(platforms.length-1,Math.floor(b.progress));
-   const jumpEdge=currentPlatform.userData.z-currentPlatform.userData.d/2+1.25;
-   if(b.grounded&&jumpStage<platforms.length-1&&b.mesh.position.z<=jumpEdge&&b.lastJumpStage!==jumpStage){
-    b.kvy=8.3;
-    b.grounded=false;
-    b.lastJumpStage=jumpStage;
-   }
    b.kvy=(b.kvy||0)-19*dt;
    b.mesh.position.y+=b.kvy*dt;
   }
   let supported=false;
   if((b.kvy||0)<=0){
-   for(const p of platforms){
-    const top=p.position.y+.5;
-    const withinX=Math.abs(b.mesh.position.x-p.userData.x)<p.userData.w/2-.48;
-    const withinZ=Math.abs(b.mesh.position.z-p.userData.z)<p.userData.d/2-.42;
-    if(withinX&&withinZ&&wasY>=top+.35&&b.mesh.position.y<=top+.55){
+   for(let i=0;i<platforms.length;i++){
+    const p=platforms[i],top=p.position.y+.5;
+    const withinX=Math.abs(b.mesh.position.x-p.userData.x)<p.userData.w/2-.35;
+    const withinZ=Math.abs(b.mesh.position.z-p.userData.z)<p.userData.d/2-.25;
+    if(withinX&&withinZ&&wasY>=top+.25&&b.mesh.position.y<=top+.65){
      b.mesh.position.y=top+.48;
      b.kvy=0;
      supported=true;
+     b.grounded=true;
+     b.jumpTargetStage=null;
      break;
     }
    }
   }
-  b.grounded=supported;
+  if(!supported&&b.kvy===0&&b.grounded)supported=true;
+  if(!supported)b.grounded=false;
   if(!supported&&b.mesh.position.y< -4.5){eliminateBot(b);continue;}
   if(b.mesh.position.x< -5.2||b.mesh.position.x>5.2){eliminateBot(b);continue;}
   for(const h of hazards){
