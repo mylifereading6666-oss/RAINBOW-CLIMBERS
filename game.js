@@ -3,7 +3,7 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION="4.0.17";
+const APP_VERSION="4.0.18";
 const INTEGRATION_VERSION="2026.12.12.21";
 const UPDATE_FEED_URL='https://urlkupivhliwzdgdkygr.supabase.co/rest/v1/aev_app_updates';
 const UPDATE_FEED_API_KEY='sb_publishable_Hsa7Z6eelekaDsuCL1DAyQ_bDW3c-Bq';
@@ -385,14 +385,22 @@ async function loadCharacterEditor(){
    choices.append(empty);
   }
   const categoryFilter=$("characterAccessoryCategory");
-  categoryFilter.replaceChildren(new Option("すべてのカテゴリー","all"));
+  categoryFilter.replaceChildren(new Option("すべての種類","all"));
   for(const category of categories)categoryFilter.add(new Option(categoryNames[category]||category,category));
-  const search=$("characterAccessorySearch");search.value="";categoryFilter.value="all";
+  const rarityFilter=$("characterAccessoryRarity");
+  rarityFilter.replaceChildren(new Option("すべてのレアリティ","all"));
+  const rarities=[...new Set(available.map(x=>x.rarity).filter(Boolean))];
+  for(const rarity of ["normal","rare","super_rare","epic","legendary"].filter(x=>rarities.includes(x))){
+   rarityFilter.add(new Option(rarityNames[rarity]||rarity,rarity));
+  }
+  const search=$("characterAccessorySearch");search.value="";categoryFilter.value="all";rarityFilter.value="all";
   const applyFilters=()=>{
-   const query=search.value.trim().toLocaleLowerCase(),category=categoryFilter.value;
+   const query=search.value.trim().toLocaleLowerCase(),category=categoryFilter.value,rarity=rarityFilter.value;
    let visible=0;
    choices.querySelectorAll(".character-accessory-option").forEach(label=>{
-    const show=(category==="all"||label.dataset.category===category)&&(!query||label.dataset.search.includes(query));
+    const item=available.find(x=>x.accessory_id===label.querySelector(".characterAccessory")?.value);
+    const show=(category==="all"||label.dataset.category===category)&&
+      (rarity==="all"||item?.rarity===rarity)&&(!query||label.dataset.search.includes(query));
     label.hidden=!show;if(show)visible++;
    });
    let empty=choices.querySelector(".accessory-filter-empty");
@@ -400,7 +408,7 @@ async function loadCharacterEditor(){
    empty.hidden=visible>0||available.length===0;
    empty.textContent="条件に一致するアクセサリーがありません。";
   };
-  search.oninput=applyFilters;categoryFilter.onchange=applyFilters;applyFilters();
+  search.oninput=applyFilters;categoryFilter.onchange=applyFilters;rarityFilter.onchange=applyFilters;applyFilters();
 
   const savedCharacters=characters.characters||[];
   select.replaceChildren(new Option("新しいキャラクターを作成",""));
