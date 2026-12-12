@@ -3,8 +3,8 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION="4.0.0";
-const INTEGRATION_VERSION="2026.12.12.11";
+const APP_VERSION="4.0.1";
+const INTEGRATION_VERSION="2026.12.12.12";
 const UPDATE_FEED_URL='https://urlkupivhliwzdgdkygr.supabase.co/rest/v1/aev_app_updates';
 const UPDATE_FEED_API_KEY='sb_publishable_Hsa7Z6eelekaDsuCL1DAyQ_bDW3c-Bq';
 const UPDATE_FEED_ANON_TOKEN='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVybGt1cGl2aGxpd3pkZ2RreWdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNzM1MDgsImV4cCI6MjExMTk0OTUwOH0.q2OCGVGqkDsxZO3zQH52CQwcjPuQM80aliBCUgQ9EJk';
