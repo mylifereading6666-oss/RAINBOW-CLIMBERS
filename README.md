@@ -1,8 +1,13 @@
 # RAINBOW-CLIMBERS
 
-> Latest release: **v4.0.24** (2026-12-12) — fixed character accessory rarity and category filtering.
+> Latest release: **v4.0.25** (2026-12-12) — fixed online match completion and stalled spectator results.
 
-## Current release — v4.0.24（2026-12-12）
+## Current release — v4.0.25（2026-12-12）
+- オンライン対戦で、状態データがまだ届いていない参加者を無条件に処理対象外としていたため、切断済み参加者が終了判定に残り続ける問題を修正。最終ハートビートから12秒以上更新がない参加者は切断扱いにします。
+- ゴール・脱落後の観戦が2分以上続いた場合、最後に同期できた進行状況で最終順位を確定し、結果画面へ進む救済処理を追加。BOT担当者の離脱などで対戦終了が止まる状態を防ぎます。
+- リリース検査に、切断参加者の判定と終了待ちタイムアウトの回帰チェックを追加。
+
+## Previous release — v4.0.24（2026-12-12）
 - キャラクター作成画面のアクセサリー一覧で、カテゴリー（種類）・レアリティ・検索条件を組み合わせた絞り込みが正しく表示へ反映されるよう修正。
 - 一覧項目に `display:flex` が指定されていることでHTMLの `hidden` 属性がCSSに上書きされていた問題を修正。非表示対象には `display:none!important` を適用。
 - リリース検査に、絞り込み対象を確実に非表示にするCSSルールの回帰チェックを追加。
