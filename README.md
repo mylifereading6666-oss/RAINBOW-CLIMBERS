@@ -1,10 +1,14 @@
-> Latest release: **v4.0.14** (2026-12-12) — synchronized with AevOmikuji v4.0.14.
+# RAINBOW-CLIMBERS
 
-## Current release — v4.0.14（2026-12-12）
+> Latest release: **v4.0.15** (2026-12-12) — synchronized with AevOmikuji v4.0.15.
+
+## Current release — v4.0.15（2026-12-12）
+- AevOmikujiの管理者専用コレクションを本人のAevOmikujiアカウントだけ表示する仕様に修正。互換ID `2026.12.12.21`を維持。
+- ゲーム本体のレース・キャラクター機能に変更なし。
+
+## Previous release — v4.0.14（2026-12-12）
 - AevOmikujiの管理者専用コレクション追加に合わせ、共通リリース番号をv4.0.14へ同期。
 - ゲーム本体のレース・キャラクター機能に変更なし。互換ID `2026.12.12.21`を維持し、AevOmikuji v4.0.14との連携を許可。
-
-# RAINBOW-CLIMBERS
 
 > Latest release: **v4.0.12** (2026-12-12) — added direct links between both apps on compatibility notices.
 
