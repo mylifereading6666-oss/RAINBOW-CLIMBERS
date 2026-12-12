@@ -52,6 +52,10 @@ const motifBlock = game.slice(game.indexOf("const ACCESSORY_TEXTURE_MOTIFS={"), 
 const textureKeys = new Set([...motifBlock.matchAll(/([a-z_]+):\[/g)].map((match) => match[1]));
 assert.equal(textureKeys.size, 45, "all 45 catalog accessories must have dedicated texture motifs");
 assert.ok(game.includes("mat.map=texture"), "accessory texture maps must be applied to 3D materials");
+assert.ok(game.includes("mat.roughnessMap=texture"), "high-detail accessory texture must drive roughness");
+assert.ok(game.includes("accessory-rarity-effect"), "rarity-based accessory visual effects must exist");
+assert.ok(game.includes("startCharacterPreviewAnimation"), "accessory rarity effects must animate in the character preview");
+assert.ok(game.includes("canvas.width=512;canvas.height=512"), "accessory textures must be rendered at 512x512");
 
 
 console.log(`RAINBOW CLIMBERS release checks passed: v${version.version}`);
