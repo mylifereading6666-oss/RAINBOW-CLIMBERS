@@ -789,7 +789,7 @@ function initScene(){platforms=[];hazards=[];bots=[];remotePlayers=[];meteorEven
 lavaMesh=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0xff552c,emissive:0xb52212,emissiveIntensity:.85}));lavaMesh.rotation.x=-Math.PI/2;scene.add(lavaMesh);
 if(activeCourse==="lava"){
  lavaLevel=-6.2;climbElapsed=0;meteorEvents=[];meteorTimer=3.6;meteorSequence=0;onlineMeteorEvent=null;scene.background=new THREE.Color(0x24152f);scene.fog=new THREE.Fog(0x3a1b2d,34,105);lavaMesh.position.set(0,lavaLevel,-5);
- const climbPath=[{x:0,z:0},{x:6,z:0},{x:6,z:4},{x:2,z:4},{x:-2,z:4},{x:-6,z:4},{x:-6,z:0},{x:-6,z:-4},{x:-2,z:-4},{x:2,z:-4},{x:6,z:-4},{x:10,z:-4},{x:10,z:0}];const layoutRandom=onlineMatchId?seededRandom(hashSeed(onlineMatchId+"|lava-layout")):null,flipX=layoutRandom?layoutRandom()<.5:false,flipZ=layoutRandom?layoutRandom()<.5:false;for(let i=0;i<climbPath.length;i++){const point=climbPath[i],x=flipX?-point.x:point.x,z=flipZ?-point.z:point.z,y=i*2.35,w=i===0?8.5:3.2,d=i===0?7:3.2;const p=box(w,.72,d,i%2?0x5c78d5:0x7958b8,x,y-.36,z);p.userData={x,y,z,w,d};platforms.push(p);const edge=box(w+.12,.12,d+.12,0x9af3f2,x,y+.42,z);edge.material.emissive=new THREE.Color(0x2c9bba);edge.material.emissiveIntensity=.28;}
+ const climbPath=[{x:0,z:0},{x:6,z:0},{x:6,z:4},{x:2,z:4},{x:-2,z:4},{x:-6,z:4},{x:-6,z:0},{x:-6,z:-4},{x:-2,z:-4},{x:2,z:-4},{x:6,z:-4},{x:10,z:-4},{x:10,z:0}];const layoutRandom=onlineMatchId?seededRandom(hashSeed(onlineMatchId+"|lava-layout")):null,flipX=layoutRandom?layoutRandom()<.5:false,flipZ=layoutRandom?layoutRandom()<.5:false;for(let i=0;i<climbPath.length;i++){const point=climbPath[i],x=flipX?-point.x:point.x,z=flipZ?-point.z:point.z,y=i*2.35,w=i===0?8.5:3.6,d=i===0?7.5:3.6;const p=box(w,.72,d,i%2?0x5c78d5:0x7958b8,x,y-.36,z);p.userData={x,y,z,w,d};platforms.push(p);const edge=box(w+.12,.12,d+.12,0x9af3f2,x,y+.42,z);edge.material.emissive=new THREE.Color(0x2c9bba);edge.material.emissiveIntensity=.28;}
  goal=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.22,10,32),new THREE.MeshStandardMaterial({color:0x8effdc,emissive:0x2affb7,emissiveIntensity:1.1}));ring.position.y=1.9;goal.add(ring);goal.position.set(platforms[12].userData.x,platforms[12].userData.y+1,platforms[12].userData.z);scene.add(goal);
 }else{
  lavaLevel=-5.1;lavaMesh.position.set(0,-5.1,-45);
@@ -814,7 +814,7 @@ function moveClimbPlayer(dt){
  const wasY=player.position.y;player.position.x=clamp(player.position.x+ix*6.8*dt,-11.5,11.5);player.position.z=clamp(player.position.z+iz*6.8*dt,-5.8,5.8);faceDirection(player,ix,iz,dt);
  jumpBufferRemaining=Math.max(0,jumpBufferRemaining-dt);if(jumpBufferRemaining>0&&grounded){velocity.y=10.1;grounded=false;jumpBufferRemaining=0;jumpQueued=false;playerJumps++;if(activeMatchIsOnline){saveData.onlineStats[activeDiff].jumps++;updateAchievements(activeDiff);}}
  velocity.y-=18*dt;player.position.y+=velocity.y*dt;grounded=false;
- for(const p of platforms){const top=p.userData.y;if(Math.abs(player.position.x-p.userData.x)<p.userData.w/2-.32&&Math.abs(player.position.z-p.userData.z)<p.userData.d/2-.32&&velocity.y<=0&&wasY>=top-.15&&player.position.y<=top+.42){player.position.y=top+.48;velocity.y=0;grounded=true;}}
+ for(const p of platforms){const top=p.userData.y;if(Math.abs(player.position.x-p.userData.x)<p.userData.w/2-.12&&Math.abs(player.position.z-p.userData.z)<p.userData.d/2-.12&&velocity.y<=0&&wasY>=top-.15&&player.position.y<=top+.42){player.position.y=top+.48;velocity.y=0;grounded=true;}}
  if(player.position.y<lavaLevel+1.25||player.position.y< -4.5){eliminatePlayer();return;}
  if(player.position.y>platforms[12].userData.y+1.2){finishPlayer(true);return;}
  playerContactCooldown=Math.max(0,playerContactCooldown-dt);
@@ -880,8 +880,8 @@ function updateClimbBots(dt){
   if((b.kvy||0)<=0){
    for(let i=0;i<platforms.length;i++){
     const p=platforms[i],u=p.userData,top=u.y;
-    const withinX=Math.abs(b.mesh.position.x-u.x)<u.w/2-.35;
-    const withinZ=Math.abs(b.mesh.position.z-u.z)<u.d/2-.35;
+    const withinX=Math.abs(b.mesh.position.x-u.x)<u.w/2-.12;
+    const withinZ=Math.abs(b.mesh.position.z-u.z)<u.d/2-.12;
     if(withinX&&withinZ&&wasY>=top-.05&&b.mesh.position.y<=top+.22){
      landed=i;break;
     }
