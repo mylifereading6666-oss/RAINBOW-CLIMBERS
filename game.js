@@ -3,7 +3,7 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION="1.3.2";
+const APP_VERSION="1.3.4";
 window.RAINBOW_COMPATIBILITY_ALLOWED=false;
 document.addEventListener("click",event=>{if(window.RAINBOW_COMPATIBILITY_ALLOWED||window.RAINBOW_COMPATIBILITY_BLOCKED!==true)return;const target=event.target instanceof Element?event.target.closest("button,a") : null;if(!target)return;if(!["onlineBtn","onlineJoin","characterEditorBtn"].includes(target.id))return;event.preventDefault();event.stopImmediatePropagation();},true);
 const DIFFS = ["EASY","NORMAL","HARD"];
@@ -210,7 +210,7 @@ async function initializeVersionSystem(){
   const integrationResponse=await fetch("https://mylifereading6666-oss.github.io/AevOmikuji/integration.json?check="+Date.now(),{cache:"no-store"});
   if(!integrationResponse.ok)throw new Error("AevOmikujiの互換性情報を取得できません");
   const integration=await integrationResponse.json();
-  if(integration.integration_version!=="2026.12.12.6"){
+  if(integration.integration_version!=="2026.12.12.6"||integration.required_game_version!==APP_VERSION||integration.app_version!=="3.63"){
    $("versionMismatchText").textContent="AevOmikujiとRAINBOW CLIMBERSの互換バージョンが一致しません。両方を最新版に更新してください。";
    $("versionLatest").textContent="AevOmikuji互換バージョン："+String(integration.integration_version||"不明");
    showScreen("versionMismatch");
