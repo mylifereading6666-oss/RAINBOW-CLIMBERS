@@ -70,7 +70,7 @@ async function initializeVersionSystem(){
   const response=await fetch("./version.json?check="+Date.now(),{cache:"no-store"});
   if(!response.ok)throw new Error("version.jsonを取得できません");
   const remote=await response.json(),latest=String(remote.version||"");
-  if(!/^\\d+\\.\\d+\\.\\d+$/.test(latest))throw new Error("公開バージョンの形式が正しくありません");
+  if(!/^\d+\.\d+\.\d+$/.test(latest))throw new Error("公開バージョンの形式が正しくありません");
   if(latest!==APP_VERSION){
    $("versionMismatchText").textContent="この端末のゲームは v"+APP_VERSION+"、公開中の最新版は v"+latest+" です。更新前にゲームデータを保存してください。";
    $("versionLatest").textContent="公開中：v"+latest;
