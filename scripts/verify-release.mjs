@@ -27,6 +27,8 @@ for (const marker of [
   "target:$(\"characterDecalTarget\").value",
   "state-update",
   "state-poll",
+  "finishedAt=new Date().toISOString()",
+  "finished_at:b.finishedAt||null",
 ]) {
   assert.ok(game.includes(marker), `Required game feature missing: ${marker}`);
 }
