@@ -19,7 +19,7 @@
 - [x] 自動マッチメイキング用テーブル・RPCを追加
 - [x] ルーム式ロビーを自動マッチメイキング式に変更
 - [x] SQLでルーム作成・参加者登録・退出をテスト
-- [x] GitHub Pagesをデプロイし、JavaScript構文チェックに成功
+- [ ] GitHub Pagesの最新コミットのデプロイ・実機確認（未確認）
 
 ### 追加されたテーブル
 
@@ -40,9 +40,11 @@
 - 30秒経過時の不足枠BOT補充
 - 定員到達または待機終了後の3秒カウントダウン状態
 
+- [x] SQL内でマッチング参加・状態取得・退出RPCを実行するテスト（ロールバック付き）
+
 ## ソースコード
 
-- SQL migration: [20261212_rainbow_climbers_multiplayer.sql](https://github.com/mylifereading6666-oss/AevOmikuji/blob/main/supabase/migrations/20261212_rainbow_climbers_multiplayer.sql)
+- SQL migration: [20261212_rainbow_climbers_multiplayer.sql](https://github.com/mylifereading6666-oss/AevOmikuji/blob/main/supabase/migrations/20261212_rainbow_climbers_multiplayer.sql) および [20261212_rainbow_climbers_matchmaking.sql](https://github.com/mylifereading6666-oss/AevOmikuji/blob/main/supabase/migrations/20261212_rainbow_climbers_matchmaking.sql)
 - Edge Function: [rainbow-climbers-api/index.ts](https://github.com/mylifereading6666-oss/AevOmikuji/blob/main/supabase/functions/rainbow-climbers-api/index.ts)
 
 ## セキュリティ
@@ -64,7 +66,7 @@
 - 切断・再接続時の復帰処理
 - 複数端末を使った実際のオンライン対戦テスト
 
-そのため、現在はオンライン接続基盤と待機ルームまでの実装であり、オンラインレースが完成した状態ではありません。
+そのため、現在はオンライン接続基盤・難易度別人数集計・自動マッチメイキングまでの実装であり、オンラインレースが完成した状態ではありません。
 
 ## Dashboard
 
