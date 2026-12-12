@@ -1,6 +1,6 @@
 {
-  "integration_version": "2026.12.12.13",
+  "integration_version": "2026.12.12.14",
   "app": "RAINBOW CLIMBERS",
-  "app_version": "4.0.2",
-  "required_aevomikuji_version": "4.0.2"
+  "app_version": "4.0.3",
+  "required_aevomikuji_version": "4.0.3"
 }
