@@ -67,3 +67,13 @@
 - プロフィール・マッチ参加者・試合状態テーブルはRLSを有効化し、anon/authenticatedの直接アクセスを拒否。
 - ニックネーム、参加者名、管理者表示名はEdge Functionで制御する。
 - 管理者名「管理者」はサーバーが管理者セッションと有効状態を確認した場合だけ付与。
+
+
+## ゲーム専用お問い合わせ
+
+- Migration: `supabase/migrations/20261212_rainbow_climbers_dedicated_support.sql`
+- Tables: `rainbow_climbers_support_requests`, `rainbow_climbers_support_messages`
+- Edge actions: `support-create`, `support-list`, `support-thread`, `support-additional`, `support-admin-list`, `support-admin-reply`, `support-admin-resolve`
+- ゲーム用の問い合わせデータはAevOmikuji既存問い合わせテーブルに書き込まない。
+- Edge Function `rainbow-climbers-api` は共通署名セッションを検証し、管理者操作はDB上の有効な管理者情報を再確認する。
+- 再接続用 action: `matchmaking-resume`。ページ再読み込み後にアクティブな参加マッチと自身の直近状態を取得する。
