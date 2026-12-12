@@ -45,8 +45,8 @@ for (const marker of [
 assert.ok(read("index.html").includes('id="characterAccessorySearch"'), "accessory search control must exist");
 assert.ok(read("index.html").includes('id="characterAccessoryCategory"'), "accessory category filter must exist");
 assert.ok(read("index.html").includes('id="characterAccentColor"'), "accessory accent color control must exist");
-assert.ok(!game.includes('select.innerHTML=\'<option value="">新しいキャラクターを作成</option>'), "character names must not be interpolated into HTML");
-const modelKeys = new Set([...game.matchAll(/key\\s*===\\s*["']([^"']+)["']/g)].map((match) => match[1]));
+assert.ok(!game.includes("select.innerHTML="), "character names must not be interpolated into HTML");
+const modelKeys = new Set([...game.matchAll(/key\s*===\s*["']([^"']+)["']/g)].map((match) => match[1]));
 assert.equal(modelKeys.size, 45, "all 45 catalog accessory model keys must have dedicated model branches");
 
 console.log(`RAINBOW CLIMBERS release checks passed: v${version.version}`);
