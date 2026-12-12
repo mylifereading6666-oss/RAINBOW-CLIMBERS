@@ -3,7 +3,7 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION = "1.1.4";
+const APP_VERSION = "1.1.5";
 const DIFFS = ["EASY","NORMAL","HARD"];
 const STEPS = [1,5,10,25,50,100,250,500,750,1000];
 const CATS = [
