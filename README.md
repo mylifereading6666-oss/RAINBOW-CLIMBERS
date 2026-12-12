@@ -1,8 +1,12 @@
 # RAINBOW-CLIMBERS
 
-> Latest release: **v4.0.10** (2026-12-12) — synchronized release version and compatibility ID with AevOmikuji.
+> Latest release: **v4.0.11** (2026-12-12) — added direct links between both apps on compatibility notices.
 
-## Current release — v4.0.4（2026-12-12）
+## Current release — v4.0.11（2026-12-12）
+- バージョン不一致・互換性案内にAevOmikujiとRAINBOW CLIMBERSを相互に開くボタンを追加。両方を更新後、案内画面から再確認できる。
+- 共通バージョンをv4.0.11、互換IDを`2026.12.12.19`へ更新。
+
+## Previous release — v4.0.4（2026-12-12）
 - LAVA CLIMBの足場間隔をキャラクター約1体分（足場の縁から縁まで1.2ユニット）に統一。スタート足場の幅も調整し、最初の足場間も同じ間隔に設定。
 - オンライン対戦でも同じ配置になるよう、足場の進行方向を保ったまま各区間の中心間距離を算出。
 - AevOmikujiと共通バージョン`4.0.4`、互換ID`2026.12.12.15`へ更新。
