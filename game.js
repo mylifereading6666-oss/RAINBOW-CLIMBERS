@@ -225,6 +225,7 @@ async function initializeVersionSystem(){
 async function saveAndReload(mode){
  const ok=persist();
  if(!ok){$("versionMismatchText").textContent="保存できませんでした。更新を中止しました。端末の空き容量やブラウザー設定を確認してください。";return;}
+ if(mode==="normal"){$("versionMismatchText").textContent="ゲームデータを保存しました。キャッシュを削除せず通常の再読み込みを行います…";location.reload();return;}
  $("versionMismatchText").textContent="ゲームデータを保存しました。更新ページを読み込んでいます…";
  const latest=window.RAINBOW_LATEST_VERSION||APP_VERSION;
  if(mode==="clear"&&"caches"in window){
@@ -236,6 +237,7 @@ async function saveAndReload(mode){
  location.replace(target.href);
 }
 $("clearCacheReload").addEventListener("click",()=>saveAndReload("clear"));
+$("normalReload").addEventListener("click",()=>saveAndReload("normal"));
 $("freshReload").addEventListener("click",()=>saveAndReload("fresh"));
 
 function hashSeed(value){let h=2166136261;for(const c of String(value)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
