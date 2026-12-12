@@ -1,8 +1,15 @@
 # RAINBOW-CLIMBERS
 
-> Latest release: **v4.0.25** (2026-12-12) — fixed online match completion and stalled spectator results.
+> Latest release: **v4.0.26** (2026-12-12) — switched online race state delivery to Supabase Realtime Broadcast.
 
-## Current release — v4.0.25（2026-12-12）
+## Current release — v4.0.26（2026-12-12）
+- 対戦中のプレイヤー状態をSupabase Realtime Broadcast（WebSocket）で即時配信。参加者ごとの状態更新をDBトリガーからマッチ専用チャンネルへ配信し、他プレイヤー・BOT担当者の位置や進行状況を受信イベントで反映します。
+- Realtime接続中の全体状態取得（state-poll）は1.5秒間隔の整合性確認に縮小。Realtime未接続時は500ミリ秒間隔のフォールバックを維持し、切断・復帰時の状態ずれを補正します。
+- 対戦中のHTTP状態更新から毎回のホスト再選出・試合確定処理を外し、低頻度の整合性確認側で実行。サーバー負荷と往復通信を削減します。
+- Supabase JS SDKはv2.120.0に固定。Realtime配信が使えない場合もフォールバック同期を継続します。
+- リリース検査にRealtime購読・SDK固定・ポーリング縮小の回帰チェックを追加。
+
+## Previous release — v4.0.25（2026-12-12）
 - オンライン対戦で、状態データがまだ届いていない参加者を無条件に処理対象外としていたため、切断済み参加者が終了判定に残り続ける問題を修正。最終ハートビートから12秒以上更新がない参加者は切断扱いにします。
 - ゴール・脱落後の観戦が2分以上続いた場合、最後に同期できた進行状況で最終順位を確定し、結果画面へ進む救済処理を追加。BOT担当者の離脱などで対戦終了が止まる状態を防ぎます。
 - リリース検査に、切断参加者の判定と終了待ちタイムアウトの回帰チェックを追加。
