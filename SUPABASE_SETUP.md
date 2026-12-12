@@ -75,5 +75,6 @@
 - Tables: `rainbow_climbers_support_requests`, `rainbow_climbers_support_messages`
 - Edge actions: `support-create`, `support-list`, `support-thread`, `support-additional`, `support-admin-list`, `support-admin-reply`, `support-admin-resolve`
 - ゲーム用の問い合わせデータはAevOmikuji既存問い合わせテーブルに書き込まない。
+- 問い合わせ送信・スレッド照会・追加情報送信はログイン不要。受付IDとランダム照会キーで所有確認し、DBには照会キーのSHA-256ハッシュだけを保存する。
 - Edge Function `rainbow-climbers-api` は共通署名セッションを検証し、管理者操作はDB上の有効な管理者情報を再確認する。
 - 再接続用 action: `matchmaking-resume`。ページ再読み込み後にアクティブな参加マッチと自身の直近状態を取得する。
