@@ -3,7 +3,7 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION="4.0.19";
+const APP_VERSION="4.0.20";
 const DIFFS = ["EASY","NORMAL","HARD"];
 const STEPS = [1,5,10,25,50,100,250,500,750,1000];
 const CATS = [
@@ -189,21 +189,31 @@ async function importGameBackup(file){
  finally{$("backupFile").value="";}
 }
 
+const UPDATE_FEED_URL="https://urlkupivhliwzdgdkygr.supabase.co/rest/v1/aev_app_updates";
+const UPDATE_FEED_API_KEY="sb_publishable_Hsa7Z6eelekaDsuCL1DAyQ_bDW3c-Bq";
+const UPDATE_FEED_ANON_TOKEN="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVybGt1cGl2aGxpd3pkZ2RreWdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNzM1MDgsImV4cCI6MjExMTk0OTUwOH0.q2OCGVqGkDsxZO3zQH52CQwcjPuQM80aliBCUgQ9EJk";
 async function initializeVersionSystem(){
- const current=$("appVersion");if(current)current.textContent="現在のバージョン：v"+APP_VERSION;
+ const current=$("appVersion");if(current)current.textContent="この端末の現在のバージョン：v"+APP_VERSION;
  const status=$("saveStatus");if(status)status.textContent=saveData.savedAt?"最終保存："+new Date(saveData.savedAt).toLocaleString("ja-JP"):"まだ保存されていません";
  try{
-  const response=await fetch("./version.json?check="+Date.now(),{cache:"no-store"});
-  if(!response.ok)throw new Error("version.jsonを取得できません");
-  const remote=await response.json(),latest=String(remote.version||"");
-  if(!/^\d+\.\d+\.\d+$/.test(latest))throw new Error("公開バージョンの形式が正しくありません");
+  const url=UPDATE_FEED_URL+"?select=app_id,version,title,message,is_published&app_id=eq.rainbow-climbers&is_published=eq.true&limit=1";
+  const response=await fetch(url,{method:"GET",cache:"no-store",headers:{apikey:UPDATE_FEED_API_KEY,Authorization:"Bearer "+UPDATE_FEED_ANON_TOKEN}});
+  if(!response.ok)throw new Error("Supabaseのバージョン情報を取得できません（HTTP "+response.status+"）");
+  const rows=await response.json();
+  if(!Array.isArray(rows)||!rows.length)throw new Error("Supabaseに公開中のRAINBOW CLIMBERSバージョンがありません");
+  const remote=rows[0],latest=String(remote.version||"");
+  if(!/^\\d+\\.\\d+\\.\\d+$/.test(latest))throw new Error("公開バージョンの形式が正しくありません");
   if(latest!==APP_VERSION){
-   $("versionMismatchText").textContent="この端末のゲームは v"+APP_VERSION+"、公開中の最新版は v"+latest+" です。更新前にゲームデータを保存してください。";
-   $("versionLatest").textContent="公開中：v"+latest;
+   $("versionMismatchText").textContent="この端末で読み込まれているバージョン：v"+APP_VERSION;
+   $("versionLatest").textContent="Supabaseに登録された最新バージョン：v"+latest;
    window.RAINBOW_LATEST_VERSION=latest;
    showScreen("versionMismatch");
   }else if(current)current.textContent="最新バージョン：v"+APP_VERSION;
- }catch(error){if(current)current.textContent="バージョン確認不可（現在 v"+APP_VERSION+"）";console.warn(error);}
+ }catch(error){
+  if(current)current.textContent="バージョン確認不可（この端末：v"+APP_VERSION+"）";
+  const latest=$("versionLatest");if(latest)latest.textContent="Supabase公開最新版：取得できませんでした";
+  console.warn(error);
+ }
 }
 async function saveAndReload(mode){
  const ok=persist();
@@ -212,23 +222,23 @@ async function saveAndReload(mode){
   await saveWriteQueue;
   const localCopy=!!localStorage.getItem(STORE);
   if(!localCopy&&!saveDbReady)throw new Error("端末内ストレージへの保存を確認できませんでした");
-  if(mode==="normal"){
-   $("versionMismatchText").textContent="ゲームデータを保存しました。通常の再読み込みを行います…";
-   location.reload();return;
+  if(mode==="bypass"){
+   $("versionMismatchText").textContent="ゲームデータを保存しました。キャッシュを回避して再読み込みします…";
+   const target=new URL("./",location.href);
+   target.searchParams.set("nocache",String(Date.now()));
+   location.replace(target.href);return;
   }
-  $("versionMismatchText").textContent="ゲームデータの保存を確認しました。ゲーム専用キャッシュを削除しています…";
+  $("versionMismatchText").textContent="ゲームデータを保存しました。ゲーム専用キャッシュを削除しています…";
   if(!("caches"in window))throw new Error("このブラウザーはCacheStorageに対応していません。キャッシュ削除を実行できませんでした。");
   const keys=await caches.keys();
   await Promise.all(keys.filter(key=>key.startsWith("rainbow-climbers-")).map(key=>caches.delete(key)));
   const target=new URL("./",location.href);
-  target.searchParams.set("update",APP_VERSION);
-  target.searchParams.set("reload",String(Date.now()));
+  target.searchParams.set("nocache",String(Date.now()));
   location.replace(target.href);
  }catch(error){$("versionMismatchText").textContent="保存またはキャッシュ削除に失敗したため、再読み込みを中止しました："+(error?.message||"不明なエラー");console.error(error);}
 }
+$("bypassReload").addEventListener("click",()=>saveAndReload("bypass"));
 $("clearCacheReload").addEventListener("click",()=>saveAndReload("clear"));
-$("normalReload").addEventListener("click",()=>saveAndReload("normal"));
-
 function hashSeed(value){let h=2166136261;for(const c of String(value)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 function seededRandom(seed){
  let a=seed>>>0;
