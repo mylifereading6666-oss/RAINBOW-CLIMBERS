@@ -21,13 +21,8 @@
 <body>
 <section id="home" class="screen active"><div class="panel">
 <div class="logo">RAINBOW<br><span>CLIMBERS</span></div><p class="subtitle">JUMP • DODGE • CLIMB • WIN</p>
-<div class="formgrid">
-<label class="field">参加人数<select id="players"><option value="7">7人（プレイヤー＋BOT 6人）</option><option value="10">10人（プレイヤー＋BOT 9人）</option></select></label>
-<label class="field">コース<select id="course"><option value="forward">RAINBOW RUN（前進）</option><option value="lava">LAVA CLIMB（上昇）</option></select><span class="small">オンライン対戦ではマッチごとにコースが自動決定されます。</span></label>
-<label class="field">難易度<select id="difficulty"><option value="EASY">EASY</option><option value="NORMAL" selected>NORMAL</option><option value="HARD">HARD</option></select></label>
-<label class="field wide">キャラクター<select id="character"><option value="0">かきちゃん（オレンジ）</option><option value="1">りんごちゃん（赤）</option><option value="2">ぶどうちゃん（紫）</option><option value="3">ぶるべりちゃん（青）</option><option value="4">れもんちゃん（黄色）</option><option value="5">めろんちゃん（緑）</option><option value="6">そーだちゃん（水色）</option></select></label>
-</div>
-<div class="actions"><button id="start">BOTレース開始</button><button class="secondary" id="onlineBtn">オンライン対戦</button><button class="secondary" id="achievementsBtn">実績</button><button class="secondary" id="howBtn">遊び方</button><button class="secondary" id="supportHomeBtn">お問い合わせ</button><button class="secondary" id="adminLoginOpen" type="button">管理者ログイン専用ページ</button></div><section class="achievement login-card" aria-labelledby="gameLoginTitle">
+
+<div class="actions"><button id="botBtn">BOT対戦</button><button class="secondary" id="onlineBtn">オンライン対戦</button><button class="secondary" id="achievementsBtn">実績</button><button class="secondary" id="howBtn">遊び方</button><button class="secondary" id="supportHomeBtn">お問い合わせ</button><button class="secondary" id="adminLoginOpen" type="button">管理者ログイン専用ページ</button></div><section class="achievement login-card" aria-labelledby="gameLoginTitle">
 <div class="login-card-heading"><span class="login-icon" aria-hidden="true">🔐</span><div><h2 id="gameLoginTitle">ゲームアカウント</h2><p class="small">AevOmikujiで作成したプレイヤーアカウントを使います。</p></div></div>
 <div class="login-status" id="homeLoginStatus" role="status" aria-live="polite">ログイン状態を確認しています…</div>
 <form id="gameAccountLoginForm" autocomplete="on">
@@ -46,7 +41,23 @@
 <p class="small">ゲームデータはこの端末のブラウザー内に保存されます。ブラウザーデータの消去や端末変更で失われる場合があります。クラウド同期はありません。</p>
 </div></section>
 
-<section id="onlineLobby" class="screen"><div class="panel">
+<section id="botLobby" class="screen"><div class="panel">
+<div class="topbar"><h2>BOT対戦</h2><button class="secondary" id="botBack">ホームへ</button></div>
+<p class="small">BOTと対戦する練習モードです。BOT対戦では実績の進行・解除は行われません。</p>
+<div class="formgrid">
+<label class="field">参加人数<select id="botPlayers"><option value="7">7人（プレイヤー＋BOT 6人）</option><option value="10">10人（プレイヤー＋BOT 9人）</option></select></label>
+<label class="field">コース<select id="botCourse"><option value="forward">RAINBOW RUN（前進）</option><option value="lava">LAVA CLIMB（上昇）</option></select><span class="small">オンライン対戦ではマッチごとにコースが自動決定されます。</span></label>
+<label class="field">難易度<select id="botDifficulty"><option value="EASY">EASY</option><option value="NORMAL" selected>NORMAL</option><option value="HARD">HARD</option></select></label>
+<label class="field wide">キャラクター<select id="botCharacter"><option value="0">かきちゃん（オレンジ）</option><option value="1">りんごちゃん（赤）</option><option value="2">ぶどうちゃん（紫）</option><option value="3">ぶるべりちゃん（青）</option><option value="4">れもんちゃん（黄色）</option><option value="5">めろんちゃん（緑）</option><option value="6">そーだちゃん（水色）</option></select></label>
+</div>
+<div class="actions"><button id="botStart">BOT対戦を開始</button></div>
+</div></section>
+
+<section id="onlineLobby" class="screen"><div class="panel"><div class="formgrid" style="margin-top:14px">
+<label class="field">参加人数<select id="onlinePlayers"><option value="7">7人（プレイヤー＋BOT 6人）</option><option value="10">10人（プレイヤー＋BOT 9人）</option></select></label>
+<label class="field">難易度<select id="onlineDifficulty"><option value="EASY">EASY</option><option value="NORMAL" selected>NORMAL</option><option value="HARD">HARD</option></select></label>
+<label class="field wide">キャラクター<select id="onlineCharacter"><option value="0">かきちゃん（オレンジ）</option><option value="1">りんごちゃん（赤）</option><option value="2">ぶどうちゃん（紫）</option><option value="3">ぶるべりちゃん（青）</option><option value="4">れもんちゃん（黄色）</option><option value="5">めろんちゃん（緑）</option><option value="6">そーだちゃん（水色）</option></select></label>
+</div>
 <div class="topbar"><h2>オンライン対戦</h2><button class="secondary" id="onlineBack">ホームへ</button></div>
 <p id="onlineStatus" class="small">接続準備中…</p><div class="achievement lobby-login-note"><b>アカウント状態</b><p class="small" id="lobbyLoginStatus">ログイン状態を確認しています…</p><p class="small">ログインが必要な場合はホーム画面の「ゲームアカウント」からログインしてください。</p><button class="secondary" id="lobbyGoLogin" type="button">ホーム画面でログイン</button></div><div class="achievement" style="margin-top:12px"><b>ゲーム専用ニックネーム</b><p id="nicknameStatus" class="small">ログイン状態を確認しています…</p><div class="actions"><input id="nicknameInput" maxlength="16" minlength="2" placeholder="2〜16文字" autocomplete="nickname" style="min-width:0;flex:1;padding:12px;border-radius:10px;border:1px solid #59659b;background:#111833;color:white"><button id="nicknameSave">保存・変更</button></div><p class="small">AevOmikujiのユーザー名とは別に、ゲーム内だけで使用します。初回設定後も変更できます。</p></div>
 <div class="achievement" style="margin-top:14px"><b>難易度別オンライン人数</b><div id="difficultyOnlineCounts" class="online-difficulty-counts"><div class="small">人数を取得しています…</div></div></div>
@@ -70,5 +81,5 @@
 <div id="game" class="game"><div id="stage"></div><div id="startCountdown" class="countdown-overlay hidden" aria-live="assertive"><div id="countdownNumber" class="countdown-number">3</div></div><div class="hud"><div class="hudbox" id="raceInfo">RACE</div><div class="hudbox" id="placeInfo">順位</div></div><div class="tracked" id="trackedHud"></div><div class="notice" id="notice"></div><div id="eliminationChoice" class="elimination-choice hidden"><h2>レース脱落</h2><p>この後の行動を選択してください。</p><div class="actions"><button id="watch">観戦する</button><button class="secondary" id="eliminationAgain">再マッチ</button><button class="secondary" id="eliminationHome">ホーム</button></div></div><div class="gamebuttons"><button class="secondary" id="quit">終了</button></div><div class="controls" id="controls"><div class="pad" id="pad"><div class="stick" id="stick"></div></div><button class="jump" id="jump">JUMP</button></div></div>
 <section id="versionMismatch" class="screen"><div class="panel"><h2>ゲームの更新が必要です</h2><p id="versionMismatchText" class="small">バージョンを確認しています…</p><p id="versionLatest" class="small"></p><p class="small">更新前にゲームデータを保存します。キャッシュ削除では、ゲームのセーブデータやAevOmikujiのログイン情報は削除しません。他のAev0rnJP系Webサイトのキャッシュにも触れません。更新後にログイン期限が切れていた場合は、AevOmikujiで再ログインしてください。</p><div class="actions"><button id="clearCacheReload">保存してキャッシュを削除・再読み込み</button><button class="secondary" id="freshReload">保存してキャッシュを使わず再読み込み</button></div></div></section>
 <section id="result" class="screen"><div class="panel results"><h1 id="resultTitle">FINISH!</h1><p id="resultText"></p><div id="rankings"></div><div class="actions"><button id="again">もう一度</button><button class="secondary" id="resultHome">ホームへ</button></div></div></section>
-<script type="module" src="./game.js?v=20261212-115"></script>
+<script type="module" src="./game.js?v=20261212-116"></script>
 </body></html>
