@@ -294,10 +294,13 @@ function makeAccessoryModel(item,appearance){
  }else if(cat==="ears"){
   for(const side of [-1,1]){const geo=key==="ears_round"?new THREE.SphereGeometry(.2,12,10):new THREE.ConeGeometry(key==="ears_wing"?.2:.17,.46,8);const ear=add(geo,mat,side*.36,1.12,-.015);ear.rotation.z=side*-.42;if(key==="ears_cat"||key==="ears_fox"){const inner=accessoryMaterial("#f3a6b9");add(new THREE.ConeGeometry(.075,.25,7),inner,side*.36,1.12,.11);}}
  }else if(cat==="clothes"){
-  const cloth=add(new THREE.CapsuleGeometry(.505,.64,5,14),mat,0,.58,0);cloth.scale.set(1.04,1,1.04);
-  if(key==="shirt_hoodie"||key==="shirt_nebula"){add(new THREE.TorusGeometry(.18,.075,8,18),mat,0,.93,-.08);}
-  if(key==="shirt_phoenix"||key==="shirt_cosmic"){add(new THREE.BoxGeometry(.7,.12,.06),accent,0,.48,.49);}
-  if(key==="shirt_star"){add(new THREE.OctahedronGeometry(.16),accent,0,.64,.51);}
+  if(key==="pants_shorts"){add(new THREE.BoxGeometry(.72,.34,.52),mat,0,.22,.015);for(const side of [-1,1])add(new THREE.BoxGeometry(.24,.34,.54),accent,side*.22,.22,.025);}
+  else{
+   const cloth=add(new THREE.CapsuleGeometry(.505,.64,5,14),mat,0,.58,0);cloth.scale.set(1.04,1,1.04);
+   if(key==="shirt_hoodie"||key==="shirt_nebula"){add(new THREE.TorusGeometry(.18,.075,8,18),mat,0,.93,-.08);}
+   if(key==="shirt_phoenix"||key==="shirt_cosmic"){add(new THREE.BoxGeometry(.7,.12,.06),accent,0,.48,.49);}
+   if(key==="shirt_star"){add(new THREE.OctahedronGeometry(.16),accent,0,.64,.51);}
+  }
  }else if(cat==="shoes"){
   for(const side of [-1,1]){add(new THREE.BoxGeometry(.34,.2,.48),mat,side*.22,.09,.1);add(new THREE.BoxGeometry(.34,.055,.49),accent,side*.22,.025,.1);if(key==="shoes_high_top"||key==="shoes_comet"||key==="shoes_lightning")add(new THREE.BoxGeometry(.28,.18,.08),accent,side*.22,.17,-.02);}
  }else if(cat==="hair"){
@@ -342,7 +345,11 @@ function makeBean(color,name="",appearance=null){
   for(const id of appearance.accessoryIds||[]){const item=accessoryCatalogCache.find(x=>x.accessory_id===id);if(item)g.add(makeAccessoryModel(item,appearance));}
   const decal=appearance.decal||{},canvas=drawCharacterDecalCanvas(decal),texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
   const decalMat=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,side:THREE.DoubleSide});
-  if(decal.text||(decal.paths||[]).length||decal.shape&&decal.shape!=="none"){const plane=new THREE.Mesh(new THREE.PlaneGeometry(.76,.38),decalMat);plane.position.set(0,.58,.505);g.add(plane);}
+  if(decal.text||(decal.paths||[]).length||decal.shape&&decal.shape!=="none"){
+   const plane=new THREE.Mesh(new THREE.PlaneGeometry(.76,.38),decalMat);plane.position.set(0,.58,.505);g.add(plane);
+   const hasHat=(appearance.accessoryIds||[]).some(id=>accessoryCatalogCache.find(x=>x.accessory_id===id)?.category==="hat");
+   if(hasHat){const hatDecal=new THREE.Mesh(new THREE.PlaneGeometry(.44,.2),decalMat);hatDecal.position.set(0,1.06,.34);g.add(hatDecal);}
+  }
  }
  const eyeMat=new THREE.MeshStandardMaterial({color:0x171a2e});for(const x of [-.16,.16]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),eyeMat);eye.position.set(x,.72,.42);g.add(eye);}
  if(name){const canvas=document.createElement("canvas");canvas.width=256;canvas.height=64;const ctx=canvas.getContext("2d");ctx.fillStyle="rgba(12,20,43,.62)";ctx.beginPath();ctx.roundRect(8,8,240,48,18);ctx.fill();ctx.font="bold 25px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=4;ctx.strokeStyle="rgba(0,0,0,.35)";ctx.strokeText(name,128,32,220);ctx.fillStyle="#fff";ctx.fillText(name,128,32,220);const texture=new THREE.CanvasTexture(canvas);texture.minFilter=THREE.LinearFilter;const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false,opacity:.82}));tag.position.set(0,1.9,0);tag.scale.set(1.75,.44,1);g.add(tag);}
