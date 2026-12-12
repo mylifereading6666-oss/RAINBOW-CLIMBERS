@@ -1,6 +1,6 @@
-# RAINBOW-CLIMBERS Supabase 接続セットアップ
+# RAINBOW-CLIMBERS Supabase 接続状況
 
-この手順は、既存のAevOmikuji Supabaseプロジェクトにゲーム専用のバックエンドを追加するものです。おみくじの既存テーブル・認証API・プレゼンス集計は変更しません。
+この文書は、既存のAevOmikuji Supabaseプロジェクトに追加したゲーム専用バックエンドの構成と現在の反映状況を記録します。
 
 ## 対象プロジェクト
 
@@ -8,40 +8,59 @@
 - ゲームAPI名: `rainbow-climbers-api`
 - API URL: `https://urlkupivhliwzdgdkygr.supabase.co/functions/v1/rainbow-climbers-api`
 
-## 追加したソース
+## 反映状況
+
+- [x] ゲーム専用SQL migrationを適用
+- [x] ゲーム専用テーブル3個を作成
+- [x] 全テーブルでRLSを有効化
+- [x] anon / authenticated の直接アクセスを拒否
+- [x] Edge Functionをデプロイ（version 2）
+- [x] SQLでルーム作成・参加者登録・退出をテスト
+- [x] GitHub Pagesをデプロイし、JavaScript構文チェックに成功
+
+### 追加されたテーブル
+
+- `rainbow_climbers_presence`
+- `rainbow_climbers_rooms`
+- `rainbow_climbers_room_players`
+
+### Edge Functionの主な処理
+
+- AevOmikuji署名付きセッションの検証
+- サーバー側での管理者権限確認
+- ゲーム専用オンライン人数の集計
+- 待機ルームへの参加・状態取得・退出
+- 同じ人数・難易度のルームへのマッチング
+- 30秒経過時の不足枠BOT補充
+- 定員到達または待機終了後の3秒カウントダウン状態
+
+## ソースコード
 
 - SQL migration: [20261212_rainbow_climbers_multiplayer.sql](https://github.com/mylifereading6666-oss/AevOmikuji/blob/main/supabase/migrations/20261212_rainbow_climbers_multiplayer.sql)
 - Edge Function: [rainbow-climbers-api/index.ts](https://github.com/mylifereading6666-oss/AevOmikuji/blob/main/supabase/functions/rainbow-climbers-api/index.ts)
 
-## 1. SQLを適用
+## セキュリティ
 
-1. [Supabase SQL Editor](https://supabase.com/dashboard/project/urlkupivhliwzdgdkygr/sql/new) を開く。
-2. 上記SQL migrationのGitHubページを開き、ファイル全体をコピーする。
-3. SQL Editorの新しいクエリに貼り付ける。
-4. 実行する。
-5. 成功メッセージを確認する。エラーが出た場合は、同じSQLを何度も実行せず、エラー全文を確認する。
+- `SUPABASE_SERVICE_ROLE_KEY` はEdge Functionのサーバー環境でのみ使用します。
+- service role key、secret key、管理者パスワードをブラウザーや公開GitHubファイルに配置しません。
+- Edge FunctionはAevOmikujiが発行した署名付きセッションを検証します。
+- 管理者名「管理者」は、サーバーが管理者セッションと有効状態を確認した場合だけ付与します。
+- ゲーム専用オンライン人数はAevOmikujiのプレゼンス集計に混ぜません。
 
-追加されるのは `rainbow_climbers_*` のテーブルと関数だけです。RLSを有効にし、一般ユーザーからの直接アクセスを拒否して、Edge Functionのサーバー側からだけ操作できるようにします。
+## 未完了の機能
 
-## 2. Edge Functionをデプロイ
+**オンラインレースの試合中同期は未実装です。** 以下は今後の開発対象です。
 
-1. [Supabase Edge Functions](https://supabase.com/dashboard/project/urlkupivhliwzdgdkygr/functions) を開く。
-2. **Deploy a new function** → **Via Editor** を選択する。
-3. Function nameを `rainbow-climbers-api` にする。
-4. GitHubの `rainbow-climbers-api/index.ts` の内容をエディターへ貼り付ける。
-5. **Deploy function** を押し、デプロイ完了を確認する。
+- プレイヤーの移動・ジャンプ・着地・落下・ゴールの同期
+- 接触・ノックバックの同期
+- BOTの共通試合状態と動作同期
+- 観戦中の試合状態・順位同期
+- 切断・再接続時の復帰処理
+- 複数端末を使った実際のオンライン対戦テスト
 
-Supabase Dashboardから関数を作成・編集・デプロイできます。Dashboardエディターの編集にはGitのバージョン管理・ロールバックがないため、正本はこのGitHubリポジトリに置いています。
+そのため、現在はオンライン接続基盤と待機ルームまでの実装であり、オンラインレースが完成した状態ではありません。
 
-## セキュリティ上の注意
+## Dashboard
 
-- `SUPABASE_SERVICE_ROLE_KEY` はEdge Function内でのみ使います。
-- service role key、secret key、管理者パスワードをブラウザーやGitHubの公開ファイルに貼り付けないでください。
-- このゲームAPIはAevOmikujiが発行した署名付きセッションをサーバー側で検証します。
-- 管理者名「管理者」はサーバーが管理者セッションを確認した場合だけ設定します。
-
-## 現在の実装範囲
-
-このバックエンド初期段階では、認証検証、ゲーム専用オンライン人数、待機ルーム作成、人数・難易度別のマッチング、30秒後のBOT枠補充、3秒後開始のルーム状態を用意しています。
-
-**まだプレイヤー移動・ジャンプ・着地・脱落・BOTの試合状態同期は実装完了していません。** SQL適用とEdge Functionデプロイだけでオンライン対戦が完成するわけではありません。ゲーム側の通信実装と動作確認を別途完了させます。
+- [Supabase SQL Editor](https://supabase.com/dashboard/project/urlkupivhliwzdgdkygr/sql/new)
+- [Supabase Edge Functions](https://supabase.com/dashboard/project/urlkupivhliwzdgdkygr/functions)
