@@ -3,8 +3,8 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION="1.3.5";
-const INTEGRATION_VERSION="2026.12.12.7";
+const APP_VERSION="1.3.6";
+const INTEGRATION_VERSION="2026.12.12.8";
 const UPDATE_FEED_URL='https://urlkupivhliwzdgdkygr.supabase.co/rest/v1/aev_app_updates';
 const UPDATE_FEED_API_KEY='sb_publishable_Hsa7Z6eelekaDsuCL1DAyQ_bDW3c-Bq';
 const UPDATE_FEED_ANON_TOKEN='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVybGt1cGl2aGxpd3pkZ2RreWdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNzM1MDgsImV4cCI6MjExMTk0OTUwOH0.q2OCGVGqkDsxZO3zQH52CQwcjPuQM80aliBCUgQ9EJk';
@@ -216,7 +216,7 @@ async function initializeVersionSystem(){
   const aev=updates.find(row=>row.app_id==="aevomikuji");
   if(!own||!aev)throw new Error("Supabaseに公開中の更新情報がありません");
   window.RAINBOW_LATEST_VERSION=String(own.version||"");
-  if(!/^\d+\\.\d+\\.\d+$/.test(window.RAINBOW_LATEST_VERSION))throw new Error("ゲームの公開バージョン形式が正しくありません");
+  if(!/^\d+\.\d+\.\d+$/.test(window.RAINBOW_LATEST_VERSION))throw new Error("ゲームの公開バージョン形式が正しくありません");
   if(own.version!==APP_VERSION){
    versionCheckOkay=false;
    $("versionMismatchText").textContent=(own.title||"ゲームの更新が必要です")+"。"+(own.message||"最新版が公開されています。");
