@@ -1,13 +1,19 @@
 # RAINBOW-CLIMBERS
 
-> Latest release: **v4.0.26** (2026-12-12) — switched online race state delivery to Supabase Realtime Broadcast.
+> Latest release: **v4.0.27** (2026-12-12) — added automatic Realtime version monitoring.
 
-## Current release — v4.0.26（2026-12-12）
+## Current release — v4.0.27（2026-12-12）
+- 起動時にSupabaseの公開バージョンを取得し、Realtimeの `app-version-updates` チャンネルを購読。公開バージョンの変更を受信すると確認ボタンなしで最新版を再取得し、バージョン不一致なら更新案内を自動表示します。
+- アプリ復帰時・通信復帰時に自動確認。Realtimeイベントを受信できない場合に備えて5分ごとの低頻度チェックも併用します。
+- 更新案内には公開バージョン・端末の現在バージョン・更新内容を表示。バージョンが一致すれば通常画面を維持します。
+- AevOmikujiと独立した `app_id=rainbow-climbers` のみを監視します。Supabase JS SDKはv2.120.0に固定。
+
+## Previous release — v4.0.26（2026-12-12）
 - 対戦中のプレイヤー状態をSupabase Realtime Broadcast（WebSocket）で即時配信。参加者ごとの状態更新をDBトリガーからマッチ専用チャンネルへ配信し、他プレイヤー・BOT担当者の位置や進行状況を受信イベントで反映します。
 - Realtime接続中の全体状態取得（state-poll）は1.5秒間隔の整合性確認に縮小。Realtime未接続時は500ミリ秒間隔のフォールバックを維持し、切断・復帰時の状態ずれを補正します。
 - 対戦中のHTTP状態更新から毎回のホスト再選出・試合確定処理を外し、低頻度の整合性確認側で実行。サーバー負荷と往復通信を削減します。
 - Supabase JS SDKはv2.120.0に固定。Realtime配信が使えない場合もフォールバック同期を継続します。
-- リリース検査にRealtime購読・SDK固定・ポーリング縮小の回帰チェックを追加。
+- リリース検査にRealtime購読・SDK固定・ポーリング縮小の回帰チェックを追加.
 
 ## Previous release — v4.0.25（2026-12-12）
 - オンライン対戦で、状態データがまだ届いていない参加者を無条件に処理対象外としていたため、切断済み参加者が終了判定に残り続ける問題を修正。最終ハートビートから12秒以上更新がない参加者は切断扱いにします。
