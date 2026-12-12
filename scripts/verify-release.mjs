@@ -28,6 +28,12 @@ assert.ok(game.includes("transparent:false,opacity:1,depthWrite:true,depthTest:t
 assert.ok(game.includes('camera.position.y=THREE.MathUtils.lerp(camera.position.y,player.position.y+(activeCourse==="lava"?8:11),.07)'), "forward camera must follow player at a higher viewing angle");
 assert.ok(game.includes("goal.position.set(platforms[12].userData.x,platforms[12].position.y,platforms[12].userData.z)"), "forward goal must align with the final generated platform");
 
+assert.ok(game.includes("const z=-i*8-2"), "forward platform spacing must be widened to 8 units");
+assert.ok(game.includes("w=i===0?11.5:7.6,d=7.4"), "forward platforms must have widened landing surfaces");
+assert.ok(game.includes("function faceDirection(mesh,dx,dz,dt)"), "characters must face their movement direction");
+assert.ok(game.includes("faceDirection(player,ix,iz,dt)"), "player facing must update in both courses");
+assert.ok(game.includes("if(b.mesh){b.mesh.visible=false;if(scene)scene.remove(b.mesh);}"), "fallen BOT meshes must be removed from the scene");
+assert.ok(game.includes("p.userData.w/2-.12") && game.includes("p.userData.d/2-.12"), "player and BOT landing hitboxes must cover more of each platform");
 assert.ok(game.includes("function resolveBotCollisions(dt){"), "BOT-to-BOT collision handler must exist");
 assert.ok(game.split("resolveBotCollisions(dt);").length - 1 >= 2, "BOT collisions must be resolved in both courses");
 assert.ok(game.includes('playerAuthRequest({action:"character-select",id})'), "saved character selection must persist to the account");
