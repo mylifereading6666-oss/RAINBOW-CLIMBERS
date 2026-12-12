@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10142c">
+<title>管理者ログイン | RAINBOW CLIMBERS</title>
+<style>
+:root{color-scheme:dark;--bg:#10142c;--panel:#171e3e;--line:#59659b;--cyan:#61e5f5}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:20px;background:radial-gradient(ellipse at 50% 0%,#333d79 0%,#10142c 68%);color:#fff;font-family:system-ui,sans-serif;display:grid;place-items:center}
+.panel{width:min(520px,100%);padding:24px;border:1px solid var(--line);border-radius:22px;background:#171e3eee;box-shadow:0 20px 70px #0008}
+h1{text-align:center;font-size:clamp(30px,8vw,48px);line-height:1;margin:8px 0;color:#8df3ee}
+.subtitle{text-align:center;color:#c5cbed;margin:12px 0 26px}.note{padding:12px;border-radius:10px;background:#111833;color:#c9d7ff;font-size:14px;line-height:1.6}
+form{display:grid;gap:14px;margin-top:18px}label{display:grid;gap:7px;color:#e1e7ff;font-weight:800;font-size:14px}
+input{width:100%;padding:14px;border-radius:10px;border:1px solid #6470a0;background:#0e1530;color:#fff;font:inherit;font-size:16px}
+input:focus{outline:2px solid var(--cyan);outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+button,a.button{border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:900;text-decoration:none;cursor:pointer;background:linear-gradient(135deg,#77f0ed,#b7ffcf);color:#11152e}
+a.secondary,button.secondary{background:#303a68;color:#fff;border:1px solid var(--line)}
+button:disabled{opacity:.5}.status{min-height:44px;margin-top:14px;padding:10px 12px;border-radius:10px;background:#111833;color:#c9d7ff;font-size:14px;line-height:1.5}
+.small{font-size:12px;color:#aeb8df;line-height:1.6;margin-top:16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="panel">
+<h1>ADMIN LOGIN</h1>
+<p class="subtitle">RAINBOW CLIMBERS 管理者専用ページ</p>
+<p class="note">このページは管理者専用です。通常プレイヤーの匿名ID・パスワードではログインできません。管理者アカウントはAevOmikujiで管理します。</p>
+<form id="adminLoginForm" autocomplete="on">
+<label for="adminUsername">管理者ユーザー名<input id="adminUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+<label for="adminPassword">管理者パスワード<input id="adminPassword" name="password" type="password" autocomplete="current-password" required></label>
+<div class="actions"><button id="loginButton" type="submit">管理者としてログイン</button></div>
+</form>
+<div id="status" class="status" role="status" aria-live="polite">管理者ユーザー名とパスワードを入力してください。</div>
+<div class="actions"><button id="logoutButton" class="secondary" type="button" hidden>管理者ログアウト</button><a class="button secondary" href="./">ゲームへ戻る</a></div>
+<p class="small">アカウントの作成・初期設定はAevOmikuji側で行います。ゲーム側では管理者アカウントを新規作成しません。</p>
+</main>
+<script>
+"use strict";
+const AUTH_API="https://urlkupivhliwzdgdkygr.supabase.co/functions/v1/player-auth";
+const GAME_API="https://urlkupivhliwzdgdkygr.supabase.co/functions/v1/rainbow-climbers-api";
+const ADMIN_SESSION_KEY="aevomikuji.admin.session.v1";
+const PLAYER_SESSION_KEY="aevomikuji.auth.session.v1";
+const $=id=>document.getElementById(id);
+async function verifyAdmin(token){
+ const response=await fetch(GAME_API,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify({action:"session-check"})});
+ let data={};try{data=await response.json()}catch{}
+ if(!response.ok||data.error||data.role!=="admin")throw new Error(data.detail||data.error||"管理者セッションを確認できませんでした。");
+ return true;
+}
+function showLoggedIn(){ $("status").textContent="管理者としてログイン中です。ゲームへ戻って管理者機能を利用できます。";$("adminLoginForm").hidden=true;$("logoutButton").hidden=false; }
+async function refreshSession(){
+ const token=localStorage.getItem(ADMIN_SESSION_KEY)||"";
+ if(!token)return;
+ $("status").textContent="保存済みの管理者セッションを確認しています…";
+ try{await verifyAdmin(token);showLoggedIn();}
+ catch{$("status").textContent="管理者セッションの期限が切れています。再度ログインしてください。";localStorage.removeItem(ADMIN_SESSION_KEY);}
+}
+$("adminLoginForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const username=$("adminUsername").value.trim(),password=$("adminPassword").value,button=$("loginButton");
+ if(!username||!password){$("status").textContent="ユーザー名とパスワードを入力してください。";return;}
+ button.disabled=true;$("status").textContent="管理者認証を確認しています…";
+ try{
+  const response=await fetch(AUTH_API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"admin-login",username,password})});
+  let data={};try{data=await response.json()}catch{}
+  if(!response.ok||!data.session_token)throw new Error(data.error==="invalid_admin_credentials"?"管理者ユーザー名またはパスワードが正しくありません。":data.error||"管理者ログインに失敗しました。");
+  await verifyAdmin(data.session_token);
+  localStorage.setItem(ADMIN_SESSION_KEY,data.session_token);
+  localStorage.removeItem(PLAYER_SESSION_KEY);
+  $("adminPassword").value="";
+  showLoggedIn();
+ }catch(error){localStorage.removeItem(ADMIN_SESSION_KEY);$("status").textContent=error.message||"管理者ログインに失敗しました。";}
+ finally{button.disabled=false;}
+});
+$("logoutButton").addEventListener("click",()=>{
+ localStorage.removeItem(ADMIN_SESSION_KEY);
+ $("adminLoginForm").hidden=false;$("logoutButton").hidden=true;
+ $("status").textContent="管理者ログアウトしました。";
+});
+refreshSession();
+</script>
+</body>
+</html>
