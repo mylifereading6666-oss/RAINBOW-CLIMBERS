@@ -588,86 +588,64 @@ function updateClimbBots(dt){
 }
 function movePlayer(dt){if(activeCourse==="lava"){moveClimbPlayer(dt);return;}let ix=0,iz=0;if(keys.KeyA||keys.ArrowLeft)ix--;if(keys.KeyD||keys.ArrowRight)ix++;if(keys.KeyW||keys.ArrowUp)iz--;if(keys.KeyS||keys.ArrowDown)iz++;ix+=padInput.x;iz+=padInput.y;const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len;}const speed=7.2;player.position.x=clamp(player.position.x+ix*speed*dt,-3.5,3.5);player.position.z+=iz*speed*dt;player.position.z=Math.min(2,player.position.z);
 if(jumpQueued&&grounded){velocity.y=8.3;grounded=false;jumpQueued=false;playerJumps++;if(activeMatchIsOnline){saveData.onlineStats[activeDiff].jumps++;updateAchievements(activeDiff);}}jumpQueued=false;velocity.y-=19*dt;player.position.y+=velocity.y*dt;grounded=false;
-for(const p of platforms){const top=p.position.y+.5;if(Math.abs(player.position.z-p.position.z)<p.userData.d/2-.3&&Math.abs(player.position.x-p.position.x)<p.userData.w/2-.35&&velocity.y<=0&&player.position.y>=top-.15&&player.position.y<=top+.55){player.position.y=top+.48;velocity.y=0;grounded=true;}}
+for(const p of platforms){const top=p.position.y+.5,landingY=top+.48;const overlapX=Math.abs(player.position.x-p.position.x)<p.userData.w/2-.35;const overlapZ=Math.abs(player.position.z-p.position.z)<p.userData.d/2-.3;const crossed=wasY>=landingY-.03&&player.position.y<=landingY;if(overlapX&&overlapZ&&velocity.y<=0&&crossed){player.position.y=landingY;velocity.y=0;grounded=true;}}
 if(player.position.y< -4.5){eliminatePlayer();return;}if(player.position.z< -87){finishPlayer(true);return;}playerContactCooldown=Math.max(0,playerContactCooldown-dt);for(const b of bots){if(b.finished||b.fallen||b.stun>0||playerContactCooldown>0)continue;const dx=b.mesh.position.x-player.position.x,dz=b.mesh.position.z-player.position.z,dist=Math.hypot(dx,dz);if(dist<1.12&&Math.abs(b.mesh.position.y-player.position.y)<1.25){const nx=dx/(dist||1),nz=dz/(dist||1);const jumpAttack=!grounded&&velocity.y>0.4;if(jumpAttack){b.stun=1.05;b.kvx=nx*8.5;b.kvz=nz*8.5;b.kvy=4.2;velocity.y=Math.max(velocity.y,3.2);notify("ジャンプアタック成功！");}else{b.stun=.85;b.kvx=nx*9.5;b.kvz=nz*9.5;b.kvy=3.8;velocity.y=Math.max(velocity.y,1.4);notify("体当たりを受け流した！");}playerContactCooldown=.65;}}if(onlineMatchId&&playerContactCooldown<=0){for(const r of remotePlayers){const dx=player.position.x-r.mesh.position.x,dz=player.position.z-r.mesh.position.z,dist=Math.hypot(dx,dz);if(r.mesh.visible&&dist<1.05&&Math.abs(player.position.y-r.mesh.position.y)<1.2){const nx=dx/(dist||1),nz=dz/(dist||1);player.position.x=clamp(player.position.x+nx*.55,-3.5,3.5);player.position.z+=nz*.55;velocity.y=Math.max(velocity.y,1.5);playerContactCooldown=.5;notify("プレイヤーと接触！");break;}}}
 player.rotation.z=THREE.MathUtils.lerp(player.rotation.z,-ix*.16,.16);player.rotation.x=THREE.MathUtils.lerp(player.rotation.x,iz*.1,.16);
 for(const h of hazards){h.mesh.position.x=h.baseX+Math.sin(performance.now()*.0018+h.phase)*1.8;h.mesh.rotation.x+=dt*2;if(player.position.distanceTo(h.mesh.position)<.95&&player.position.y<h.mesh.position.y+1){velocity.x+=(player.position.x<h.mesh.position.x?-1:1)*2.8;player.position.x=clamp(player.position.x+velocity.x*dt,-3.5,3.5);velocity.y=Math.max(velocity.y,2.4);notify("火球に接触！");}}
 }
 function eliminateBot(b){if(b.fallen||b.finished)return;b.fallen=true;b.stun=0;matchResults.push({name:b.name,progress:clamp(activeCourse==="lava"?b.progress/12*100:b.progress/12.5*100,0,99),player:false,fallen:true});}
-function updateBots(dt){if(activeCourse==="lava"){updateClimbBots(dt);return;}
+function updateBots(dt){
+ if(activeCourse==="lava"){updateClimbBots(dt);return;}
  const mult=activeDiff==="EASY"?.67:activeDiff==="NORMAL"?.88:1.04;
  for(const b of bots){
   if(b.finished||b.fallen)continue;
-  b.stun=Math.max(0,b.stun-dt);
+  b.stun=Math.max(0,(b.stun||0)-dt);
   const wasY=b.mesh.position.y;
   if(b.stun>0){
-   b.kvx=(b.kvx||0)*Math.max(0,1-dt*1.8);
-   b.kvz=(b.kvz||0)*Math.max(0,1-dt*1.8);
-   b.kvy=(b.kvy||0)-19*dt;
-   b.mesh.position.x+=b.kvx*dt;
-   b.mesh.position.z+=b.kvz*dt;
-   b.mesh.position.y+=b.kvy*dt;
+   b.kvx=(b.kvx||0)*Math.max(0,1-dt*1.8);b.kvz=(b.kvz||0)*Math.max(0,1-dt*1.8);
+   b.kvy=(b.kvy||0)-19*dt;b.mesh.position.x+=(b.kvx||0)*dt;b.mesh.position.z+=(b.kvz||0)*dt;b.mesh.position.y+=b.kvy*dt;
   }else{
-   const stage=Math.min(platforms.length-1,Math.floor(b.progress));
-   const nextStage=Math.min(platforms.length-1,stage+1);
-   const currentPlatform=platforms[stage];
-   const nextPlatform=platforms[nextStage];
-   if(b.grounded){
-    const phase=clamp(b.progress-stage,0,1);
-    const targetX=THREE.MathUtils.lerp(currentPlatform.userData.x,nextPlatform.userData.x,phase);
+   const stage=Math.min(platforms.length-1,Math.floor(b.progress)),nextStage=Math.min(platforms.length-1,stage+1);
+   const currentPlatform=platforms[stage],nextPlatform=platforms[nextStage];
+   if(b.grounded&&currentPlatform&&nextPlatform){
+    const phase=clamp(b.progress-stage,0,1),targetX=THREE.MathUtils.lerp(currentPlatform.userData.x,nextPlatform.userData.x,phase);
     b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,targetX,Math.min(1,dt*2.8));
     const jumpEdge=currentPlatform.userData.z-currentPlatform.userData.d/2+.95;
     if(stage<platforms.length-1&&b.mesh.position.z<=jumpEdge){
      const missChance=activeDiff==="EASY"?.08:activeDiff==="NORMAL"?.16:.27;
-     b.jumpMiss=Math.random()<missChance;
-     b.kvy=b.jumpMiss?5.2:10.5;
-     b.grounded=false;
-     b.jumpTargetStage=nextStage;
-     b.jumpMissOffset=b.jumpMiss?(Math.random()<.5?-2.4:2.4):0;
-     b.lastJumpStage=stage;
+     b.jumpMiss=Math.random()<missChance;b.kvy=b.jumpMiss?5.2:10.5;b.grounded=false;b.jumpTargetStage=nextStage;
+     b.jumpMissOffset=b.jumpMiss?(Math.random()<.5?-2.4:2.4):0;b.lastJumpStage=stage;
     }
-   }else if(b.jumpTargetStage!==undefined&&b.jumpTargetStage!==null){
+   }else if(!b.grounded&&b.jumpTargetStage!==undefined&&b.jumpTargetStage!==null){
     const landingPlatform=platforms[b.jumpTargetStage];
-    b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,landingPlatform.userData.x+(b.jumpMissOffset||0),Math.min(1,dt*3.2));
+    if(landingPlatform)b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,landingPlatform.userData.x+(b.jumpMissOffset||0),Math.min(1,dt*3.2));
    }
-   b.progress+=b.baseSpeed*mult*dt;
-   b.mesh.position.z=b.startZ-b.progress*7.2;
-   b.kvy=(b.kvy||0)-19*dt;
-   b.mesh.position.y+=b.kvy*dt;
+   b.progress+=b.baseSpeed*mult*dt;b.mesh.position.z=b.startZ-b.progress*7.2;
+   b.kvy=(b.kvy||0)-19*dt;b.mesh.position.y+=b.kvy*dt;
   }
   let supported=false;
   if((b.kvy||0)<=0){
    for(let i=0;i<platforms.length;i++){
-    const p=platforms[i],top=p.position.y+.5;
+    const p=platforms[i],top=p.position.y+.5,landingY=top+.48;
     const withinX=Math.abs(b.mesh.position.x-p.userData.x)<p.userData.w/2-.35;
     const withinZ=Math.abs(b.mesh.position.z-p.userData.z)<p.userData.d/2-.25;
-    if(withinX&&withinZ&&wasY>=top+.25&&b.mesh.position.y<=top+.65){
-     b.mesh.position.y=top+.48;
-     b.kvy=0;
-     supported=true;
-     b.grounded=true;
-     b.jumpTargetStage=null;
-     b.jumpMiss=false;
-     b.jumpMissOffset=0;
-     break;
+    const crossed=wasY>=landingY-.03&&b.mesh.position.y<=landingY;
+    const standing=Math.abs(b.mesh.position.y-landingY)<=.16;
+    if(withinX&&withinZ&&(crossed||standing)){
+     b.mesh.position.y=landingY;b.kvy=0;b.grounded=true;b.jumpTargetStage=null;b.jumpMiss=false;b.jumpMissOffset=0;b.kvx=0;b.kvz=0;supported=true;break;
     }
    }
   }
-  if(!supported&&b.kvy===0&&b.grounded)supported=true;
   if(!supported)b.grounded=false;
   if(!supported&&b.mesh.position.y< -4.5){eliminateBot(b);continue;}
   if(b.mesh.position.x< -5.2||b.mesh.position.x>5.2){eliminateBot(b);continue;}
   for(const h of hazards){
    if(b.stun<=0&&b.mesh.position.distanceTo(h.mesh.position)<.95&&b.mesh.position.y<h.mesh.position.y+1){
-    const dx=b.mesh.position.x-h.mesh.position.x,dz=b.mesh.position.z-h.mesh.position.z;
-    const len=Math.hypot(dx,dz)||1;
+    const dx=b.mesh.position.x-h.mesh.position.x,dz=b.mesh.position.z-h.mesh.position.z,len=Math.hypot(dx,dz)||1;
     b.stun=.9;b.kvx=dx/len*7.5;b.kvz=dz/len*7.5;b.kvy=4.5;b.grounded=false;
    }
   }
-  if(b.progress>12.5&&b.mesh.position.y>0&&!b.fallen){
-   b.finished=true;
-   matchResults.push({name:b.name,progress:100,player:false});
-  }
+  if(b.progress>12.5&&b.mesh.position.y>0&&!b.fallen){b.finished=true;matchResults.push({name:b.name,progress:100,player:false});}
  }
 }
 function isOnlineBotHost(){if(!onlineMatchId||!onlineMatchSnapshot?.players)return false;const humans=onlineMatchSnapshot.players.filter(p=>!p.is_bot).sort((a,b)=>Number(a.slot)-Number(b.slot));return humans[0]?.actor_key===onlineActorKey;}
