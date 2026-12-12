@@ -31,6 +31,9 @@ jobs:
       - name: Check JavaScript syntax
         working-directory: site
         run: node --check game.js
+      - name: Verify release metadata and required features
+        working-directory: site
+        run: npm test
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
