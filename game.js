@@ -3,8 +3,8 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION="1.3.6";
-const INTEGRATION_VERSION="2026.12.12.8";
+const APP_VERSION="1.3.7";
+const INTEGRATION_VERSION="2026.12.12.9";
 const UPDATE_FEED_URL='https://urlkupivhliwzdgdkygr.supabase.co/rest/v1/aev_app_updates';
 const UPDATE_FEED_API_KEY='sb_publishable_Hsa7Z6eelekaDsuCL1DAyQ_bDW3c-Bq';
 const UPDATE_FEED_ANON_TOKEN='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVybGt1cGl2aGxpd3pkZ2RreWdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNzM1MDgsImV4cCI6MjExMTk0OTUwOH0.q2OCGVGqkDsxZO3zQH52CQwcjPuQM80aliBCUgQ9EJk';
@@ -247,25 +247,22 @@ async function saveAndReload(mode){
   await saveWriteQueue;
   const localCopy=!!localStorage.getItem(STORE);
   if(!localCopy&&!saveDbReady)throw new Error("端末内ストレージへの保存を確認できませんでした");
-  if(mode==="normal"){$("versionMismatchText").textContent="ゲームデータを保存しました。キャッシュを削除せず通常の再読み込みを行います…";location.reload();return;}
-  if(mode==="bypass"){$("versionMismatchText").textContent="ゲームデータを保存しました。キャッシュを使用せず最新版を読み込んでいます…";const target=new URL("./",location.href);target.searchParams.set("nocache",String(Date.now()));location.replace(target.href);return;}
-  $("versionMismatchText").textContent="ゲームデータの保存を確認しました。キャッシュを削除しています…";
-  if(mode==="clear"){
-   if(!("caches"in window))throw new Error("このブラウザーはCacheStorageに対応していません。キャッシュ削除を実行できませんでした。");
-   const keys=await caches.keys();
-   await Promise.all(keys.filter(key=>key.startsWith("rainbow-climbers-")).map(key=>caches.delete(key)));
+  if(mode==="normal"){
+   $("versionMismatchText").textContent="ゲームデータを保存しました。通常の再読み込みを行います…";
+   location.reload();return;
   }
-  const latest=window.RAINBOW_LATEST_VERSION||APP_VERSION;
+  $("versionMismatchText").textContent="ゲームデータの保存を確認しました。ゲーム専用キャッシュを削除しています…";
+  if(!("caches"in window))throw new Error("このブラウザーはCacheStorageに対応していません。キャッシュ削除を実行できませんでした。");
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(key=>key.startsWith("rainbow-climbers-")).map(key=>caches.delete(key)));
   const target=new URL("./",location.href);
-  target.searchParams.set("update",latest);
+  target.searchParams.set("update",APP_VERSION);
   target.searchParams.set("reload",String(Date.now()));
   location.replace(target.href);
  }catch(error){$("versionMismatchText").textContent="保存またはキャッシュ削除に失敗したため、再読み込みを中止しました："+(error?.message||"不明なエラー");console.error(error);}
 }
 $("clearCacheReload").addEventListener("click",()=>saveAndReload("clear"));
 $("normalReload").addEventListener("click",()=>saveAndReload("normal"));
-$("bypassReload").addEventListener("click",()=>saveAndReload("bypass"));
-$("freshReload").addEventListener("click",()=>saveAndReload("fresh"));
 
 function hashSeed(value){let h=2166136261;for(const c of String(value)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 function seededRandom(seed){
