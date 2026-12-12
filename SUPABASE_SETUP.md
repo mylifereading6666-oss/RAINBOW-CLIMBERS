@@ -82,7 +82,7 @@
 
 ## ゲーム専用お問い合わせ
 
-- Migration: `supabase/migrations/20261212_rainbow_climbers_dedicated_support.sql`
+- Migration: Supabaseプロジェクトへ適用済み（SQLファイルはこのリポジトリには含めていません）。
 - Tables: `rainbow_climbers_support_requests`, `rainbow_climbers_support_messages`
 - Edge actions: `support-create`, `support-list`, `support-thread`, `support-additional`, `support-admin-list`, `support-admin-reply`, `support-admin-resolve`
 - ゲーム用の問い合わせデータはAevOmikuji既存問い合わせテーブルに書き込まない。
