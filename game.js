@@ -2,6 +2,105 @@ import * as THREE from "three";
 
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
+
+const APP_VERSION = "1.1.0";
+const DIFFS = ["EASY","NORMAL","HARD"];
+const STEPS = [1,5,10,25,50,100,250,500,750,1000];
+const CATS = [
+ {id:"play",name:"プレイ",color:"#60A5FA",metric:"matches"},
+ {id:"wins",name:"勝利",color:"#FACC15",metric:"wins"},
+ {id:"survival",name:"生存・脱落",color:"#A78BFA",metric:"finishes"},
+ {id:"actions",name:"アクション",color:"#34D399",metric:"jumps"},
+ {id:"match",name:"難易度・マッチ",color:"#F87171",metric:"wins"}
+];
+const TITLES = {
+ play:["参加者","常連","レース好き","挑戦者","ベテラン","熟練ランナー","エキスパート","トップランナー","レースマスター","伝説のランナー"],
+ wins:["初勝利","勝利を重ねて","勝ち慣れた者","連勝街道","勝利の達人","強豪","チャンピオン","無敗の勢い","王者","伝説の王者"],
+ survival:["完走者","安定した走り","粘り強い挑戦者","完走の常連","生存の達人","不屈のランナー","鉄壁","サバイバルマスター","最後まで立つ者","不落の伝説"],
+ actions:["ジャンパー","軽快な跳躍","ジャンプ名人","空中の達人","跳躍のエキスパート","ジャンプマスター","華麗な空中戦","大ジャンパー","限界突破","天空の覇者"],
+ match:["7人戦デビュー","10人戦デビュー","対戦経験者","マッチ常連","競争好き","マッチの達人","ベテラン対戦者","猛者","大会級","究極の挑戦者"]
+};
+const DESCS = {
+ play:STEPS.map(n=>"この難易度で"+n+"回レースに参加する"),
+ wins:STEPS.map(n=>"この難易度で"+n+"回勝利する"),
+ survival:STEPS.map(n=>"この難易度で"+n+"回ゴールする"),
+ actions:STEPS.map(n=>"この難易度で"+n+"回ジャンプする"),
+ match:["7人マッチで勝利する","10人マッチで勝利する",...STEPS.slice(2).map(n=>"この難易度で"+n+"回勝利する")]
+};
+function defaultSaveData(){
+ const stats={};
+ for(const d of DIFFS)stats[d]={matches:0,wins:0,finishes:0,sevenWins:0,tenWins:0,jumps:0,falls:0};
+ return {schema:1,stats,unlocked:{EASY:[],NORMAL:[],HARD:[]},trophies:{EASY:[],NORMAL:[],HARD:[]},tracked:{EASY:[],NORMAL:[],HARD:[]},savedAt:null};
+}
+function loadSaveData(){
+ const base=defaultSaveData();
+ try{
+  const raw=localStorage.getItem(STORE);
+  if(!raw)return base;
+  const old=JSON.parse(raw);
+  for(const d of DIFFS){
+   if(old.stats?.[d])Object.assign(base.stats[d],old.stats[d]);
+   if(Array.isArray(old.unlocked?.[d]))base.unlocked[d]=old.unlocked[d].filter(x=>typeof x==="string");
+   if(Array.isArray(old.trophies?.[d]))base.trophies[d]=old.trophies[d].filter(x=>typeof x==="string");
+   if(Array.isArray(old.tracked?.[d]))base.tracked[d]=old.tracked[d].filter(x=>typeof x==="string").slice(0,3);
+  }
+  base.savedAt=old.savedAt||null;
+ }catch(error){console.warn("セーブデータを読み込めませんでした",error);}
+ return base;
+}
+let saveData=loadSaveData();
+function persist(){
+ try{
+  saveData.schema=1;saveData.savedAt=new Date().toISOString();
+  localStorage.setItem(STORE,JSON.stringify(saveData));
+  const status=$("saveStatus");
+  if(status)status.textContent="保存済み："+new Date(saveData.savedAt).toLocaleString("ja-JP");
+  return true;
+ }catch(error){
+  const status=$("saveStatus");
+  if(status)status.textContent="保存失敗："+(error?.message||"ストレージ容量・設定を確認してください");
+  return false;
+ }
+}
+
+async function initializeVersionSystem(){
+ const current=$("appVersion");if(current)current.textContent="現在のバージョン：v"+APP_VERSION;
+ const status=$("saveStatus");if(status)status.textContent=saveData.savedAt?"最終保存："+new Date(saveData.savedAt).toLocaleString("ja-JP"):"まだ保存されていません";
+ try{
+  const response=await fetch("./version.json?check="+Date.now(),{cache:"no-store"});
+  if(!response.ok)throw new Error("version.jsonを取得できません");
+  const remote=await response.json(),latest=String(remote.version||"");
+  if(!/^\\d+\\.\\d+\\.\\d+$/.test(latest))throw new Error("公開バージョンの形式が正しくありません");
+  if(latest!==APP_VERSION){
+   $("versionMismatchText").textContent="この端末のゲームは v"+APP_VERSION+"、公開中の最新版は v"+latest+" です。更新前にゲームデータを保存してください。";
+   $("versionLatest").textContent="公開中：v"+latest;
+   window.RAINBOW_LATEST_VERSION=latest;
+   showScreen("versionMismatch");
+  }else if(current)current.textContent="最新バージョン：v"+APP_VERSION;
+ }catch(error){if(current)current.textContent="バージョン確認不可（現在 v"+APP_VERSION+"）";console.warn(error);}
+}
+async function saveAndReload(mode){
+ const ok=persist();
+ if(!ok){$("versionMismatchText").textContent="保存できませんでした。更新を中止しました。端末の空き容量やブラウザー設定を確認してください。";return;}
+ $("versionMismatchText").textContent="ゲームデータを保存しました。更新ページを読み込んでいます…";
+ const latest=window.RAINBOW_LATEST_VERSION||APP_VERSION;
+ if(mode==="clear"&&"caches"in window){
+  try{const keys=await caches.keys();await Promise.all(keys.map(key=>caches.delete(key)));}catch(error){console.warn("CacheStorage削除失敗",error);}
+ }
+ const target=new URL("./",location.href);
+ target.searchParams.set("update",latest);
+ target.searchParams.set("reload",String(Date.now()));
+ location.replace(target.href);
+}
+$("clearCacheReload").addEventListener("click",()=>saveAndReload("clear"));
+$("freshReload").addEventListener("click",()=>saveAndReload("fresh"));
+
+function hashSeed(value){let h=2166136261;for(const c of String(value)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function seededRandom(seed){
+ let a=seed>>>0;
+ return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+}
+
 const ADMIN_SESSION_KEY = "aevomikuji.admin.session.v1";
 const PLAYER_SESSION_KEY = "aevomikuji.auth.session.v1";
 const GAME_API = "https://urlkupivhliwzdgdkygr.supabase.co/functions/v1/rainbow-climbers-api";
@@ -100,11 +199,11 @@ function initScene(){platforms=[];hazards=[];bots=[];remotePlayers=[];meteorEven
 lavaMesh=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0xff552c,emissive:0xb52212,emissiveIntensity:.85}));lavaMesh.rotation.x=-Math.PI/2;scene.add(lavaMesh);
 if(activeCourse==="lava"){
  lavaLevel=-6.2;climbElapsed=0;meteorEvents=[];meteorTimer=3.6;meteorSequence=0;onlineMeteorEvent=null;scene.background=new THREE.Color(0x24152f);scene.fog=new THREE.Fog(0x3a1b2d,34,105);lavaMesh.position.set(0,lavaLevel,-5);
- for(let i=0;i<13;i++){const y=i*2.35,x=Math.sin(i*1.17)*2.65,z=Math.cos(i*.83)*2,w=i===0?8.5:4.8,d=i===0?7:4.4;const p=box(w,.72,d,i%2?0x5c78d5:0x7958b8,x,y-.36,z);p.userData={x,y,z,w,d};platforms.push(p);const edge=box(w+.12,.12,d+.12,0x9af3f2,x,y+.42,z);edge.material.emissive=new THREE.Color(0x2c9bba);edge.material.emissiveIntensity=.28;}
+ const mapRandom=onlineMatchId?seededRandom(hashSeed(onlineMatchId+"|lava-layout")):null;let prevX=0,prevZ=0;for(let i=0;i<13;i++){const y=i*2.35,x=i===0?0:(mapRandom?clamp(prevX+(mapRandom()-.5)*3.6,-2.7,2.7):Math.sin(i*1.17)*2.65),z=i===0?0:(mapRandom?clamp(prevZ+(mapRandom()-.5)*2.4,-2.8,2.8):Math.cos(i*.83)*2),w=i===0?8.5:4.8,d=i===0?7:4.4;prevX=x;prevZ=z;const p=box(w,.72,d,i%2?0x5c78d5:0x7958b8,x,y-.36,z);p.userData={x,y,z,w,d};platforms.push(p);const edge=box(w+.12,.12,d+.12,0x9af3f2,x,y+.42,z);edge.material.emissive=new THREE.Color(0x2c9bba);edge.material.emissiveIntensity=.28;}
  goal=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.22,10,32),new THREE.MeshStandardMaterial({color:0x8effdc,emissive:0x2affb7,emissiveIntensity:1.1}));ring.position.y=1.9;goal.add(ring);goal.position.set(platforms[12].userData.x,platforms[12].userData.y+1,platforms[12].userData.z);scene.add(goal);
 }else{
  lavaLevel=-5.1;lavaMesh.position.set(0,-5.1,-45);
- for(let i=0;i<13;i++){const z=-i*7.2-2,x=Math.sin(i*.95)*2.7,y=Math.max(0,i*.17),w=i===0?11:6.8;const p=box(w,1,6.4,i%2?0x4e79c9:0x6b61b8,x,y,z);p.userData={x,y,z,w,d:6.4};platforms.push(p);const edge=box(w+.15,.16,6.55,0x9af3f2,x,y+.56,z);edge.material.emissive=new THREE.Color(0x2c9bba);edge.material.emissiveIntensity=.22;}
+ const mapRandom=onlineMatchId?seededRandom(hashSeed(onlineMatchId+"|forward-layout")):null;let prevX=0;for(let i=0;i<13;i++){const z=-i*7.2-2,x=i===0?0:(mapRandom?clamp(prevX+(mapRandom()-.5)*4.4,-3.2,3.2):Math.sin(i*.95)*2.7),y=Math.max(0,i*.17);prevX=x;const w=i===0?11:6.8;const p=box(w,1,6.4,i%2?0x4e79c9:0x6b61b8,x,y,z);p.userData={x,y,z,w,d:6.4};platforms.push(p);const edge=box(w+.15,.16,6.55,0x9af3f2,x,y+.56,z);edge.material.emissive=new THREE.Color(0x2c9bba);edge.material.emissiveIntensity=.22;}
 }if(activeCourse!=="lava"){
  for(let i=2;i<12;i+=2){const z=-i*7.2-2,x=Math.sin(i*.95)*2.7+(i%3-1)*1.8;const h=new THREE.Mesh(new THREE.SphereGeometry(.62,18,14),new THREE.MeshStandardMaterial({color:0xff6c36,emissive:0xd92a08,emissiveIntensity:.8}));h.position.set(x,platforms[i].position.y+1.25,z);scene.add(h);hazards.push({mesh:h,baseX:x,baseZ:z,phase:i});}
  goal=new THREE.Group();for(let i=0;i<18;i++){const seg=new THREE.Mesh(new THREE.TorusGeometry(2.5,.22,8,12,Math.PI/17),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(i/18,.9,.58),emissive:new THREE.Color().setHSL(i/18,.8,.2)}));seg.rotation.z=Math.PI-i/17*Math.PI;seg.position.y=1.8;goal.add(seg);}goal.position.set(0,2,-88);scene.add(goal);
@@ -119,7 +218,7 @@ racers.forEach((r,rank)=>{const x=activeCourse==="lava"?(-2.2+rank*(4.4/Math.max
 notify((activeCourse==="lava"?"LAVA CLIMB：溶岩から逃げろ！":"RAINBOW RUN")+(onlineMatchId?"・オンラインレース":"・"+formation));
 camera.position.set(0,activeCourse==="lava"?9:8,activeCourse==="lava"?14:12);camera.lookAt(0,activeCourse==="lava"?2:1,activeCourse==="lava"?0:-5);clock=new THREE.Clock();velocity.set(0,0,0);grounded=activeCourse==="lava";playerJumps=0;playerContactCooldown=0;hazards.forEach((h,i)=>h.mesh.position.x=h.baseX);window.addEventListener("resize",resizeScene,{passive:true});}
 function resizeScene(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
-async function startGame(online=false,resume=false){if(startCountdownTimer!==null)return;await verifyAdminSession();activeCourse=online&&onlineMatchId?((Array.from(onlineMatchId).reduce((a,c)=>a+c.charCodeAt(0),0)%2)?"lava":"forward"):($("course")?.value||"forward");playerEliminated=false;spectating=false;onlineFinished=false;onlineFinishedAt=null;$("eliminationChoice").classList.add("hidden");$("controls").classList.remove("hidden");$("trackedHud").classList.remove("hidden");$("quit").classList.add("hidden");$("startCountdown").classList.remove("hidden");$("countdownNumber").textContent="3";activeDiff=$("difficulty").value;matchSize=Number($("players").value);if(online&&onlineMatchSnapshot?.match){activeDiff=onlineMatchSnapshot.match.difficulty;matchSize=Number(onlineMatchSnapshot.match.capacity);}saveData.stats[activeDiff].matches++;persist();ended=false;playing=false;matchResults=[];keys={};padInput={x:0,y:0};jumpQueued=false;initScene();$("raceInfo").textContent=matchSize+"人マッチ ・ "+activeDiff+" ・ あなた "+saveData.trophies[activeDiff].map(id=>"🏆").join("");$("placeInfo").textContent="スタート準備中";renderTracked();showScreen("game");lastTime=0;cancelAnimationFrame(animFrame);let remaining=resume?0:3;const beginRace=()=>{$("startCountdown").classList.add("hidden");$("quit").classList.remove("hidden");$("placeInfo").textContent="順位計測中";playing=true;animate();if(online&&onlineMatchId){if(onlineStateTimer!==null)clearInterval(onlineStateTimer);onlineStateTimer=setInterval(syncOnlineState,200);}};if(resume){if(onlineResumeState&&player){player.position.set(Number(onlineResumeState.x)||0,Number(onlineResumeState.y)||1.1,Number(onlineResumeState.z)||-1.8);velocity.y=Number(onlineResumeState.vy)||0;grounded=!!onlineResumeState.grounded;}onlineResumeState=null;beginRace();}else startCountdownTimer=setInterval(()=>{remaining--;if(remaining>0){$("countdownNumber").textContent=String(remaining);return;}clearInterval(startCountdownTimer);startCountdownTimer=null;beginRace();},1000);}
+async function startGame(online=false,resume=false){if(startCountdownTimer!==null)return;await verifyAdminSession();activeCourse=online&&onlineMatchId?(seededRandom(hashSeed(onlineMatchId+"|course"))()<.5?"lava":"forward"):($("course")?.value||"forward");playerEliminated=false;spectating=false;onlineFinished=false;onlineFinishedAt=null;$("eliminationChoice").classList.add("hidden");$("controls").classList.remove("hidden");$("trackedHud").classList.remove("hidden");$("quit").classList.add("hidden");$("startCountdown").classList.remove("hidden");$("countdownNumber").textContent="3";activeDiff=$("difficulty").value;matchSize=Number($("players").value);if(online&&onlineMatchSnapshot?.match){activeDiff=onlineMatchSnapshot.match.difficulty;matchSize=Number(onlineMatchSnapshot.match.capacity);}saveData.stats[activeDiff].matches++;persist();ended=false;playing=false;matchResults=[];keys={};padInput={x:0,y:0};jumpQueued=false;initScene();$("raceInfo").textContent=matchSize+"人マッチ ・ "+activeDiff+" ・ あなた "+saveData.trophies[activeDiff].map(id=>"🏆").join("");$("placeInfo").textContent="スタート準備中";renderTracked();showScreen("game");lastTime=0;cancelAnimationFrame(animFrame);let remaining=resume?0:3;const beginRace=()=>{$("startCountdown").classList.add("hidden");$("quit").classList.remove("hidden");$("placeInfo").textContent="順位計測中";playing=true;animate();if(online&&onlineMatchId){if(onlineStateTimer!==null)clearInterval(onlineStateTimer);onlineStateTimer=setInterval(syncOnlineState,200);}};if(resume){if(onlineResumeState&&player){player.position.set(Number(onlineResumeState.x)||0,Number(onlineResumeState.y)||1.1,Number(onlineResumeState.z)||-1.8);velocity.y=Number(onlineResumeState.vy)||0;grounded=!!onlineResumeState.grounded;}onlineResumeState=null;beginRace();}else startCountdownTimer=setInterval(()=>{remaining--;if(remaining>0){$("countdownNumber").textContent=String(remaining);return;}clearInterval(startCountdownTimer);startCountdownTimer=null;beginRace();},1000);}
 function moveClimbPlayer(dt){
  climbElapsed+=dt;let ix=0,iz=0;if(keys.KeyA||keys.ArrowLeft)ix--;if(keys.KeyD||keys.ArrowRight)ix++;if(keys.KeyW||keys.ArrowUp)iz--;if(keys.KeyS||keys.ArrowDown)iz++;ix+=padInput.x;iz+=padInput.y;const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len;}
  const wasY=player.position.y;player.position.x=clamp(player.position.x+ix*6.8*dt,-4.2,4.2);player.position.z=clamp(player.position.z+iz*6.8*dt,-4.2,4.2);
@@ -262,3 +361,5 @@ $("onlineBack").addEventListener("click",async()=>{await leaveOnlineMatch();stop
 $("onlineJoin").addEventListener("click",joinOnlineMatch);$("nicknameSave").addEventListener("click",saveOnlineNickname);$("gameSupportBtn").addEventListener("click",openGameSupport);initGameSupportHandlers();
 $("onlineLeave").addEventListener("click",leaveOnlineMatch);
 $("start").addEventListener("click",startGame);$("achievementsBtn").addEventListener("click",()=>{renderAchievements();showScreen("achievements");});$("backHome").addEventListener("click",()=>showScreen("home"));$("howBtn").addEventListener("click",()=>showScreen("how"));$("howBack").addEventListener("click",()=>showScreen("home"));$("achDifficulty").addEventListener("change",renderAchievements);$("achCategory").addEventListener("change",renderAchievements);$("achievementList").addEventListener("click",e=>{const b=e.target.closest("[data-track]");if(b)toggleTrack(b.dataset.track);});$("quit").addEventListener("click",()=>{if(confirm("レースを終了しますか？今回の順位を確定します。")){finishPlayer(false);}});$("watch").addEventListener("click",beginSpectating);$("eliminationAgain").addEventListener("click",finishAtElimination);$("eliminationHome").addEventListener("click",()=>{finishAtElimination();});$("again").addEventListener("click",startGame);$("resultHome").addEventListener("click",home);setupControls();renderTracked();
+$("saveGameBtn").addEventListener("click",()=>{const ok=persist();$("saveStatus").textContent=ok?"保存完了："+new Date(saveData.savedAt).toLocaleString("ja-JP"):"保存に失敗しました。端末の空き容量・ブラウザー設定を確認してください。";});
+initializeVersionSystem();
