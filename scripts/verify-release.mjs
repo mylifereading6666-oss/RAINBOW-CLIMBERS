@@ -15,7 +15,18 @@ assert.ok(appVersion, "APP_VERSION must be declared in game.js");
 assert.equal(pkg.version, version.version, "package.json and version.json must match");
 assert.equal(appVersion, version.version, "game.js and version.json must match");
 assert.equal(integration.app_version, version.version, "integration.json app_version must match the release");
+assert.equal(integration.required_aevomikuji_version, version.version, "AevOmikuji and RAINBOW CLIMBERS must use the same release version");
+assert.equal(integration.integration_version, version.integration_version, "integration.json and version.json integration versions must match");
 assert.ok(integration.integration_version, "integration_version must be present");
+const gameIntegrationVersion = game.match(/INTEGRATION_VERSION\s*=\s*["']([^"']+)["']/)?.[1];
+assert.equal(gameIntegrationVersion, version.integration_version, "game.js and version.json integration versions must match");
+const forwardMove = game.slice(game.indexOf("function movePlayer(dt){"), game.indexOf("function eliminateBot"));
+assert.ok(forwardMove.includes("const wasY=player.position.y;"), "forward course must capture previous player Y before landing collision checks");
+assert.ok(forwardMove.includes("jumpBufferRemaining"), "forward course must preserve buffered jump input while moving");
+assert.ok(game.includes("const railProps={roughness:.38,metalness:.16"), "forward platforms must use separate solid edge rails");
+assert.ok(game.includes("transparent:false,opacity:1,depthWrite:true,depthTest:true"), "forward platform materials must remain opaque and depth-writing");
+assert.ok(game.includes('camera.position.y=THREE.MathUtils.lerp(camera.position.y,player.position.y+(activeCourse==="lava"?8:11),.07)'), "forward camera must follow player at a higher viewing angle");
+assert.ok(game.includes("goal.position.set(platforms[12].userData.x,platforms[12].position.y,platforms[12].userData.z)"), "forward goal must align with the final generated platform");
 
 for (const marker of [
   "exportGameBackup",
