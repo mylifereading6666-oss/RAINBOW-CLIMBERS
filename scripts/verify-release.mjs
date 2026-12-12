@@ -32,6 +32,11 @@ assert.ok(game.includes("const z=-i*8-2"), "forward platform spacing must be wid
 assert.ok(game.includes("w=i===0?11.5:7.6,d=7.4"), "forward platforms must have widened landing surfaces");
 assert.ok(game.includes("w=i===0?8.5:3.6,d=i===0?7.5:3.6"), "LAVA CLIMB platforms must also be widened");
 assert.ok(game.includes("u.w/2-.12") && game.includes("u.d/2-.12"), "LAVA BOT landing hitboxes must cover more of each platform");
+assert.ok(game.includes("function standardCharacterColor(select)"), "standard character selection must resolve the selected color");
+assert.ok(game.includes("isCustomCharacter?") && game.includes(":standardCharacterColor(characterSelect)"), "standard colors must not be overwritten by saved custom appearance");
+assert.ok(game.includes("function updateClimbCamera(focus,dt)"), "LAVA CLIMB must calculate a per-platform camera position");
+assert.ok(game.includes("camera.quaternion.copy(current).slerp(desiredRotation"), "LAVA CLIMB camera rotation must transition smoothly");
+assert.ok(game.includes("else if(activeCourse===\"lava\")updateClimbCamera(player,dt)"), "LAVA CLIMB camera must keep tracking the player");
 assert.ok(game.includes("function faceDirection(mesh,dx,dz,dt)"), "characters must face their movement direction");
 assert.ok(game.includes("faceDirection(player,ix,iz,dt)"), "player facing must update in both courses");
 assert.ok(game.includes("if(b.mesh){b.mesh.visible=false;if(scene)scene.remove(b.mesh);}"), "fallen BOT meshes must be removed from the scene");
