@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check game.js"
+    "check": "node --check game.js",
+    "test": "node scripts/verify-release.mjs"
   }
 }
