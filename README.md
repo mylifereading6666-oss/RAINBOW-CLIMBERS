@@ -1,10 +1,15 @@
 # RAINBOW-CLIMBERS
 
-> Latest release: **v4.0.15** (2026-12-12) — synchronized with AevOmikuji v4.0.15.
+> Latest release: **v4.0.16** (2026-12-12) — administrator accounts can create and save their own custom characters without a player login.
 
-## Current release — v4.0.15（2026-12-12）
-- AevOmikujiの管理者専用コレクションを本人のAevOmikujiアカウントだけ表示する仕様に修正。互換ID `2026.12.12.21`を維持。
-- ゲーム本体のレース・キャラクター機能に変更なし。
+## Current release — v4.0.16（2026-12-12）
+- 管理者ログインだけでキャラクター作成・編集・削除・選択が可能。管理者キャラクターは一般プレイヤーのキャラクターと別テーブルに保存し、相互に混在しない。
+- 管理者のオンライン対戦でも、選択中の管理者キャラクター外見を参加者へ同期。
+- 管理者アカウントにAevOmikujiプレイヤーアカウントが紐づいていない場合、アクセサリー装備は不可。体色・デカール・自由描画は作成・保存可能。
+- 互換ID `2026.12.12.21`を維持し、AevOmikuji v4.0.16と同期。
+
+## Previous release — v4.0.15（2026-12-12）
+- 管理者専用コレクションの本人専用表示に対応。互換IDを維持。
 
 ## Previous release — v4.0.14（2026-12-12）
 - AevOmikujiの管理者専用コレクション追加に合わせ、共通リリース番号をv4.0.14へ同期。
