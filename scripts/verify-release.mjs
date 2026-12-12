@@ -39,6 +39,9 @@ assert.ok(game.includes("isCustomCharacter?") && game.includes(":standardCharact
 assert.ok(game.includes("function updateClimbCamera(focus,dt)"), "LAVA CLIMB must calculate a per-platform camera position");
 assert.ok(game.includes("camera.quaternion.copy(current).slerp(desiredRotation"), "LAVA CLIMB camera rotation must transition smoothly");
 assert.ok(game.includes("else if(activeCourse===\"lava\")updateClimbCamera(player,dt)"), "LAVA CLIMB camera must keep tracking the player");
+assert.ok(game.includes("function cameraRelativeMove(ix,iz)"), "movement input must be transformed into camera-relative world directions");
+assert.ok(game.includes("camera.getWorldDirection(forward)"), "movement direction must follow the live camera orientation");
+assert.ok(game.includes("const move= cameraRelativeMove(ix,iz)"), "both courses must use camera-relative movement");
 assert.ok(game.includes("function faceDirection(mesh,dx,dz,dt)"), "characters must face their movement direction");
 assert.ok(game.includes("faceDirection(player,ix,iz,dt)"), "player facing must update in both courses");
 assert.ok(game.includes("if(b.mesh){b.mesh.visible=false;if(scene)scene.remove(b.mesh);}"), "fallen BOT meshes must be removed from the scene");
