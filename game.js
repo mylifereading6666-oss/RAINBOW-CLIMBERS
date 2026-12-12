@@ -87,9 +87,9 @@ function updateBots(dt){
    b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,targetX,Math.min(1,dt*(activeDiff==="HARD"?3.8:2.8)));
    b.progress+=b.baseSpeed*mult*dt;
    b.mesh.position.z=b.startZ-b.progress*7.2;
-   const jumpStage=Math.floor(b.progress);
-   const jumpPhase=b.progress-jumpStage;
-   if(b.grounded&&jumpStage<platforms.length-1&&jumpPhase>=.48&&jumpPhase<.72&&b.lastJumpStage!==jumpStage){
+   const jumpStage=Math.min(platforms.length-1,Math.floor(b.progress));
+   const jumpEdge=currentPlatform.userData.z-currentPlatform.userData.d/2+1.25;
+   if(b.grounded&&jumpStage<platforms.length-1&&b.mesh.position.z<=jumpEdge&&b.lastJumpStage!==jumpStage){
     b.kvy=8.3;
     b.grounded=false;
     b.lastJumpStage=jumpStage;
