@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
 // 最新版はSupabaseのrainbow-climbers行から取得する。
-const APP_VERSION="4.0.23";
+const APP_VERSION="4.0.24";
 const DIFFS = ["EASY","NORMAL","HARD"];
 const STEPS = [1,5,10,25,50,100,250,500,750,1000];
 const CATS = [
