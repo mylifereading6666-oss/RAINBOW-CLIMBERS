@@ -1,8 +1,13 @@
 # RAINBOW-CLIMBERS
 
-> Latest release: **v4.0.22** (2026-12-12) — administrator unlock display is reset safely on logout and player login.
+> Latest release: **v4.0.23** (2026-12-12) — fixed numeric version validation for Supabase's published game version.
 
-## Current release — v4.0.22（2026-12-12）
+## Current release — v4.0.23（2026-12-12）
+- Supabaseから取得した `rainbow-climbers` の公開バージョンを検証する正規表現を修正。バックスラッシュが二重になっていたため、正しい数値バージョン（例：4.0.23）まで「バージョン確認不可」になる不具合を修正しました。
+- リリース検査に、バージョン検証正規表現が正しいことを確認する回帰テストを追加。
+- RAINBOW CLIMBERS自身のSupabase公開行だけを確認する独立バージョン管理を継続。AevOmikujiの更新状態ではゲームをブロックしません。
+
+## Previous release — v4.0.22（2026-12-12）
 - 管理者実績の全解除表示を維持しつつ、管理者ログアウト・一般プレイヤーログイン時に管理者表示モードを必ず解除するよう修正。管理者の全解除表示が一般プレイヤーへ引き継がれません。
 - 管理者ログイン時はRAINBOW CLIMBERS APIで管理者セッションを検証し、EASY・NORMAL・HARDの全150実績と5カテゴリートロフィーを解除済み・進捗100%として表示します。
 - リリース検査に、管理者モードの解除・一般ユーザーへの非引継ぎも確認するテストを追加。
@@ -707,7 +712,7 @@
 - ホーム画面の手動保存ボタンを実装。
 - JSONバックアップの書き出し・読み込みを実装。形式・データ構造・サイズ（最大2MB）を検証し、復元前に確認する。認証情報はバックアップ対象外。
 - APP_VERSION／version.json／package.json／integration.jsonのバージョン整合性を検査。更新前保存、専用キャッシュ削除後の再読み込みに対応。
-- 現行互換性IDは2026.12.12.10。AevOmikuji側と一致しない場合は互換性警告を表示。
+- AevOmikujiとのログイン・プレイヤーデータ連携は維持しますが、互換性IDの一致をアプリ起動条件にせず、バージョン更新判定はSupabaseの `rainbow-climbers` 公開行だけで行います。
 - GitHub ActionsでJavaScript構文・リリースメタデータ・主要機能マーカーを検査し、Pagesデプロイ成功を確認。
 
 ### 25-2. 部分実装・制約あり
