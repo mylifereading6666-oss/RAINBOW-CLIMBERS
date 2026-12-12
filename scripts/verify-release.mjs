@@ -30,7 +30,9 @@ assert.ok(game.includes("goal.position.set(platforms[12].userData.x,platforms[12
 
 assert.ok(game.includes("const z=-i*8-2"), "forward platform spacing must be widened to 8 units");
 assert.ok(game.includes("w=i===0?11.5:7.6,d=7.4"), "forward platforms must have widened landing surfaces");
-assert.ok(game.includes("w=i===0?8.5:3.6,d=i===0?7.5:3.6"), "LAVA CLIMB platforms must also be widened");
+assert.ok(game.includes("const climbPlatformSize=3.6,climbPlatformGap=1.2"), "LAVA CLIMB platforms must keep a one-character-width gap");
+assert.ok(game.includes("step=i===1?(7.4/2+climbPlatformSize/2+climbPlatformGap):(climbPlatformSize+climbPlatformGap)"), "LAVA CLIMB start and regular platform gaps must be calculated from platform widths");
+assert.ok(game.includes("w=i===0?7.4:climbPlatformSize,d=3.6"), "LAVA CLIMB start platform must preserve the exact character-width gap");
 assert.ok(game.includes("u.w/2-.12") && game.includes("u.d/2-.12"), "LAVA BOT landing hitboxes must cover more of each platform");
 assert.ok(game.includes("function standardCharacterColor(select)"), "standard character selection must resolve the selected color");
 assert.ok(game.includes("isCustomCharacter?") && game.includes(":standardCharacterColor(characterSelect)"), "standard colors must not be overwritten by saved custom appearance");
