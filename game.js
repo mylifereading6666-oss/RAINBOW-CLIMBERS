@@ -21,6 +21,55 @@ function stopOnlinePolling(){if(onlinePollTimer!==null){clearInterval(onlinePoll
 async function openOnlineLobby(){const session=getOnlineSession();showScreen("onlineLobby");$("onlineStatus").textContent="AevOmikujiアカウントを確認しています…";$("onlineJoin").disabled=false;$("onlineRoomCount").textContent="0 / "+$("players").value;$("onlineRoster").textContent="マッチング待機者はいません。";$("onlineTimer").textContent="";const host=$("difficultyOnlineCounts");if(host)host.innerHTML='<div class="small">人数を取得しています…</div>';if(!session){$("onlineStatus").textContent="AevOmikujiにログインしてから戻ってください。ゲーム専用アカウントは作成しません。";$("onlineJoin").disabled=true;return;}onlineSessionToken=session.token;onlineSessionKind=session.kind;try{const checked=await gameApi("session-check");if(!checked.ok)throw new Error("ログイン状態を確認できません。");await loadOnlineProfile();await refreshDifficultyCounts();await sendPresence();onlineHeartbeatTimer=setInterval(async()=>{try{await sendPresence();await refreshDifficultyCounts();}catch(e){$("onlineStatus").textContent=e.message;}},20000);$("onlineStatus").textContent=(checked.role==="admin"?"管理者":"プレイヤー")+"として接続しました。ニックネームを確認してください。";}catch(e){$("onlineStatus").textContent=e.message;$("onlineJoin").disabled=true;}}
 async function joinOnlineMatch(){if(onlineMatchId)return;if(!onlineProfileReady){$("onlineStatus").textContent="先にゲーム内ニックネームを設定してください。";return;}matchSize=Number($("players").value);activeDiff=selectedOnlineDifficulty();$("onlineJoin").disabled=true;$("onlineStatus").textContent="自動マッチメイキングに参加しています…";try{await sendPresence();const trophyIds=[...new Set(Object.values(saveData.trophies||{}).flat())];const data=await gameApi("matchmaking-join",{difficulty:activeDiff,capacity:matchSize,trophy_ids:trophyIds});onlineMatchId=data.match?.id||null;onlineActorKey=data.self_actor_key||"";onlineMatchSnapshot=data;if(!onlineMatchId)throw new Error("マッチング情報を受信できませんでした。");renderMatchmaking(data);onlinePollTimer=setInterval(pollOnlineMatch,1000);await pollOnlineMatch();}catch(e){$("onlineStatus").textContent=e.message;$("onlineJoin").disabled=false;}}
 async function leaveOnlineMatch(){stopOnlinePolling();if(onlineMatchId){try{await gameApi("matchmaking-leave",{match_id:onlineMatchId});}catch{}}onlineMatchId=null;onlineMatchSnapshot=null;onlineRaceStarted=false;onlineActorKey="";$("onlineRoomCount").textContent="0 / "+$("players").value;$("onlineRoster").textContent="マッチングに参加していません。";$("onlineTimer").textContent="";$("onlineJoin").disabled=false;$("onlineStatus").textContent="マッチングを退出しました。";}
+
+const GAME_SUPPORT_TICKETS_KEY="rainbow-climbers-support-tickets-v1";
+function supportEsc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function openGameSupport(){
+ if(!onlineSessionToken){openOnlineLobby();return;}
+ showScreen("gameSupport");
+ $("gameSupportAdmin").classList.toggle("hidden",onlineSessionKind!=="admin");
+ $("gameSupportStatus").textContent="問い合わせを読み込んでいます…";
+ await refreshGameSupport();
+}
+function localGameTickets(){try{return JSON.parse(localStorage.getItem(GAME_SUPPORT_TICKETS_KEY)||"[]");}catch{return[];}}
+async function refreshGameSupport(){
+ const data=await gameApi("support-list");
+ const tickets=data.requests||[];
+ const known=localGameTickets();
+ for(const t of tickets){if(!known.some(x=>x.id===t.id))known.unshift({id:t.id,subject:t.subject});}
+ localStorage.setItem(GAME_SUPPORT_TICKETS_KEY,JSON.stringify(known.slice(0,50)));
+ $("gameSupportTickets").innerHTML=tickets.length?tickets.map(t=>'<article class="achievement"><b>'+supportEsc(t.subject)+'</b><div class="small">受付ID：'+supportEsc(t.id)+'</div><div class="small">状態：'+supportEsc(({pending:"受付済み",need_more_info:"追加情報待ち",resolved:"解決済み"})[t.status]||t.status)+'</div><button class="secondary" data-game-ticket="'+supportEsc(t.id)+'">内容・返信を確認</button></article>').join(""):"<p class='small'>問い合わせはありません。</p>";
+ $("gameSupportStatus").textContent="問い合わせ一覧を更新しました。";
+ if(onlineSessionKind==="admin")await refreshGameSupportAdmin();
+}
+async function showGameSupportThread(id,admin=false){
+ const target=admin?$("gameSupportAdminThread"):$("gameSupportThread");
+ target.innerHTML="<p class='small'>読み込み中…</p>";
+ try{
+  const d=await gameApi("support-thread",{request_id:id}),r=d.request,msgs=d.messages||[];
+  const body=msgs.map(m=>'<div class="notice"><b>'+(m.sender_type==="admin"?"管理者からの返信":"あなたからの送信")+'</b><p>'+supportEsc(m.message).replace(/\n/g,"<br>")+'</p><small>'+supportEsc(new Date(m.created_at).toLocaleString("ja-JP"))+'</small></div>').join("");
+  const add=admin?'<label>管理者返信<textarea id="gameSupportReply" maxlength="3000" rows="4"></textarea></label><label>返信後の状態<select id="gameSupportReplyStatus"><option value="pending">対応中</option><option value="need_more_info">追加情報待ち</option></select></label><button id="gameSupportSendReply">返信する</button><button class="secondary" id="gameSupportResolve">解決済みにする</button>':(r.status!=="resolved"?'<label>追加情報<textarea id="gameSupportAdditional" maxlength="3000" rows="4"></textarea></label><button id="gameSupportSendAdditional">追加情報を送信</button>':"<p class='small'>解決済みのため返信できません。</p>");
+  target.innerHTML='<article class="achievement"><b>'+supportEsc(r.subject)+'</b><p class="small">受付ID：'+supportEsc(r.id)+'<br>状態：'+supportEsc(r.status)+'</p><div class="support-thread">'+body+'</div>'+add+'</article>';
+  const send=$("#gameSupportSendAdditional");
+  if(send)send.onclick=async()=>{const message=$("#gameSupportAdditional").value.trim();if(message.length<5){$("gameSupportStatus").textContent="5文字以上入力してください。";return;}send.disabled=true;try{await gameApi("support-additional",{request_id:id,message});await showGameSupportThread(id,false);await refreshGameSupport();}catch(e){$("gameSupportStatus").textContent=e.message;send.disabled=false;}};
+  const reply=$("#gameSupportSendReply");
+  if(reply)reply.onclick=async()=>{const message=$("#gameSupportReply").value.trim(),status=$("#gameSupportReplyStatus").value;if(message.length<2){$("gameSupportStatus").textContent="返信を2文字以上入力してください。";return;}reply.disabled=true;try{await gameApi("support-admin-reply",{request_id:id,message,status});await showGameSupportThread(id,true);await refreshGameSupportAdmin();}catch(e){$("gameSupportStatus").textContent=e.message;reply.disabled=false;}};
+  const resolve=$("#gameSupportResolve");
+  if(resolve)resolve.onclick=async()=>{if(!confirm("この問い合わせを解決済みにしますか？"))return;resolve.disabled=true;try{await gameApi("support-admin-resolve",{request_id:id});await showGameSupportThread(id,true);await refreshGameSupportAdmin();}catch(e){$("gameSupportStatus").textContent=e.message;resolve.disabled=false;}};
+ }catch(e){target.innerHTML='<p class="small">'+supportEsc(e.message)+'</p>';}
+}
+async function refreshGameSupportAdmin(){
+ const d=await gameApi("support-admin-list"),rows=d.requests||[];
+ $("gameSupportAdminList").innerHTML=rows.length?rows.map(r=>'<article class="achievement"><b>'+supportEsc(r.subject)+'</b><div class="small">'+supportEsc(r.id)+' ・ '+supportEsc(r.status)+'</div><button class="secondary" data-game-admin-ticket="'+supportEsc(r.id)+'">管理・返信</button></article>').join(""):"<p class='small'>問い合わせはありません。</p>";
+}
+function initGameSupportHandlers(){
+ $("gameSupportBack").onclick=()=>showScreen("onlineLobby");
+ $("gameSupportRefresh").onclick=()=>refreshGameSupport().catch(e=>$("gameSupportStatus").textContent=e.message);
+ $("gameSupportTickets").addEventListener("click",e=>{const b=e.target.closest("[data-game-ticket]");if(b)showGameSupportThread(b.dataset.gameTicket,false);});
+ $("gameSupportAdminList").addEventListener("click",e=>{const b=e.target.closest("[data-game-admin-ticket]");if(b)showGameSupportThread(b.dataset.gameAdminTicket,true);});
+ $("gameSupportCreate").onclick=async()=>{const subject=$("gameSupportSubject").value.trim(),message=$("gameSupportMessage").value.trim(),b=$("gameSupportCreate");if(subject.length<2||message.length<5){$("gameSupportStatus").textContent="件名2文字以上、本文5文字以上で入力してください。";return;}b.disabled=true;try{const d=await gameApi("support-create",{subject,message});$("gameSupportSubject").value="";$("gameSupportMessage").value="";$("gameSupportStatus").textContent="送信しました。受付ID："+d.request.id+"（控えてください）";await refreshGameSupport();await showGameSupportThread(d.request.id,false);}catch(e){$("gameSupportStatus").textContent=e.message;}finally{b.disabled=false;}};
+}
+
 function achievementDefs(){const out=[];for(const c of CATS){for(let i=0;i<10;i++){let target=STEPS[i],metric=c.metric;if(c.id==="match"){metric=i===0?"sevenWins":i===1?"tenWins":"wins";target=i<2?1:STEPS[i];}out.push({id:c.id+"-"+i,cat:c.id,title:TITLES[c.id][i],desc:DESCS[c.id][i],metric,target});}}return out;}
 const ACH=achievementDefs();
 let activeDiff="NORMAL",matchSize=7,scene,camera,renderer,clock,player,bots=[],platforms=[],hazards=[],goal,animFrame=0,playing=false,ended=false,playerStartZ=-1.8,playerContactCooldown=0;
@@ -153,6 +202,6 @@ function setupControls(){window.addEventListener("keydown",e=>{keys[e.code]=true
 function home(){stopOnlinePolling();if(onlineMatchId){const leaving=onlineMatchId;gameApi("matchmaking-leave",{match_id:leaving}).catch(()=>{});onlineMatchId=null;onlineMatchSnapshot=null;onlineRaceStarted=false;}if(startCountdownTimer!==null){clearInterval(startCountdownTimer);startCountdownTimer=null;}$("startCountdown").classList.add("hidden");playing=false;ended=true;cancelAnimationFrame(animFrame);showScreen("home");}
 $("onlineBtn").addEventListener("click",openOnlineLobby);
 $("onlineBack").addEventListener("click",async()=>{await leaveOnlineMatch();stopOnlinePolling();showScreen("home");});
-$("onlineJoin").addEventListener("click",joinOnlineMatch);$("nicknameSave").addEventListener("click",saveOnlineNickname);
+$("onlineJoin").addEventListener("click",joinOnlineMatch);$("nicknameSave").addEventListener("click",saveOnlineNickname);$("gameSupportBtn").addEventListener("click",openGameSupport);initGameSupportHandlers();
 $("onlineLeave").addEventListener("click",leaveOnlineMatch);
 $("start").addEventListener("click",startGame);$("achievementsBtn").addEventListener("click",()=>{renderAchievements();showScreen("achievements");});$("backHome").addEventListener("click",()=>showScreen("home"));$("howBtn").addEventListener("click",()=>showScreen("how"));$("howBack").addEventListener("click",()=>showScreen("home"));$("achDifficulty").addEventListener("change",renderAchievements);$("achCategory").addEventListener("change",renderAchievements);$("achievementList").addEventListener("click",e=>{const b=e.target.closest("[data-track]");if(b)toggleTrack(b.dataset.track);});$("quit").addEventListener("click",()=>{if(confirm("レースを終了しますか？今回の順位を確定します。")){finishPlayer(false);}});$("watch").addEventListener("click",beginSpectating);$("eliminationAgain").addEventListener("click",finishAtElimination);$("eliminationHome").addEventListener("click",()=>{finishAtElimination();});$("again").addEventListener("click",startGame);$("resultHome").addEventListener("click",home);setupControls();renderTracked();
