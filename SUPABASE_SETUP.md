@@ -16,7 +16,10 @@
 - [x] プレイヤー状態の更新・取得API
 - [x] BOT状態を配信する処理
 - [x] RLS有効化、anon/authenticatedからの直接アクセス拒否
-- [x] Edge Function version 7をACTIVEとしてデプロイ
+- [x] Edge Function version 15をACTIVEとしてデプロイ
+- [x] マッチ再接続時の参加者・直近状態取得
+- [x] 切断参加者の最終通信時刻による表示制御
+- [x] 再接続時の脱落・ゴール済み状態の復元
 
 ## テーブル
 - `rainbow_climbers_presence`：ゲーム専用オンライン状態・難易度
@@ -31,6 +34,7 @@
 - `presence-heartbeat` / `public-stats`
 - `matchmaking-join` / `matchmaking-poll` / `matchmaking-leave`
 - `state-update` / `state-poll`
+- `matchmaking-resume`
 
 ## マッチング・BOT
 - 難易度別（EASY／NORMAL／HARD）、定員別（7人／10人）に待機キューを分離。
@@ -44,23 +48,30 @@
 - 管理者の表示名はサーバー検証後に「管理者」とする。
 - 進行中マッチは参加時の表示名を維持し、変更は次回マッチから反映。
 
-## 同期方式・未完了事項
-現在はHTTP APIを約200ms間隔で呼び出す基本同期です。専用WebSocket／Supabase Realtimeではありません。
-以下は未完了・未検証です。
-- 実機複数端末での同期品質・遅延・負荷検証
-- プレイヤー同士の接触ノックバックの完全なサーバー権威型同期
-- 全参加者の最終順位集約
-- 観戦中の全状態同期
-- 切断・再接続時の復帰
-- 競合更新・不正座標・連打等への追加対策
+## 同期方式・残る検証事項
+現在はHTTP APIを約200ms間隔で呼び出すポーリング方式です。専用WebSocket／Supabase Realtimeではありません。
 
-オンライン対戦の完全完成とはまだ扱いません。
+実装済みの接続復帰処理：
+- `last_seen_at` を状態更新ごとに保存し、最終通信から8秒を超えた参加者モデルを一時的に非表示にする。
+- 接続が戻り状態更新が届くと、参加者モデルを再表示する。
+- ページ再読み込み後は `matchmaking-resume` で進行中マッチと自身の状態を取得する。
+- 再接続時に脱落・ゴール済み状態を復元し、操作可能状態へ誤って戻さず観戦を継続する。
+
+残る未完了・未検証事項：
+- 複数端末での同期品質・遅延・負荷検証（実施しない方針のため未検証）
+- プレイヤー同士の接触ノックバックの完全なサーバー権威型同期
+- サーバー側での最終順位の確定・集約（現状は各クライアントで状態から算出）
+- BOTシミュレーション担当者が切断した場合の自動引継ぎ
+- 通信競合・不正座標・連打等への追加対策と負荷試験
+
+したがって、接続復帰の基本処理は実装済みですが、オンライン対戦全体を実機検証済み・完全完成とは扱いません。
 
 ## SQL migration
-- `supabase/migrations/20261212_rainbow_climbers_multiplayer.sql`
-- `supabase/migrations/20261212_rainbow_climbers_matchmaking.sql`
-- `supabase/migrations/20261212_rainbow_climbers_match_player_trophies.sql`
-- `supabase/migrations/20261212_rainbow_climbers_game_profiles_and_state_sync.sql`
+以下の変更はSupabaseプロジェクトへ適用済みです。SQLファイル自体は現在このGitHub Pages用リポジトリには含めていません。
+- オンラインマッチング・参加者・状態同期
+- ゲーム専用プロフィール・プレゼンス
+- トロフィー・キャラクター外見の同期
+- ゲーム専用お問い合わせ
 
 ## セキュリティ
 - Service role keyはEdge Functionのサーバー環境だけで使用。ブラウザーへ配置しない。
