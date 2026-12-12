@@ -29,6 +29,10 @@ for (const marker of [
   "state-poll",
   "finishedAt=new Date().toISOString()",
   "finished_at:b.finishedAt||null",
+  "openSaveDatabase",
+  "initializeIndexedDbSave",
+  "serverHost=onlineMatchSnapshot.host_actor_key",
+  "serverResults=data.match?.state?.results",
 ]) {
   assert.ok(game.includes(marker), `Required game feature missing: ${marker}`);
 }
