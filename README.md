@@ -265,3 +265,14 @@
 **Project:** RAINBOW-CLIMBERS  
 **Repository:** https://github.com/mylifereading6666-oss/RAINBOW-CLIMBERS  
 **Specification baseline:** 2026-12-12
+
+
+## 13. オンライン対戦バックエンドの準備状況（2026-12-12）
+
+AevOmikujiと同じSupabaseプロジェクトに、ゲーム専用のバックエンドソースを追加した。
+
+- SQL migration: `20261212_rainbow_climbers_multiplayer.sql`
+- Edge Function: `rainbow-climbers-api`
+- セットアップ手順: [SUPABASE_SETUP.md](./SUPABASE_SETUP.md)
+
+現在はバックエンドのソース準備段階。SupabaseへのSQL適用・Edge Functionデプロイ、およびゲーム側の試合中同期（移動・ジャンプ・着地・脱落・BOT状態）の実装と確認が残っている。したがって、オンライン対戦はまだ利用可能ではない。既存のおみくじ認証・抽選・プレゼンス機能は変更しない方針。
