@@ -511,7 +511,7 @@ back_jetpack:["circuit","✚"],back_halo:["orbit","☼"],back_constellation:["st
 glasses_round:["grid","○"],face_star:["starfield","★"],face_neon:["circuit","✧"],neck_galaxy:["starfield","✦"],scarf_warm:["knit","❖"]};
 function makeAccessoryTexture(item){
  const key=item.model_key||item.accessory_id,[pattern,emblem]=ACCESSORY_TEXTURE_MOTIFS[key]||["grid","◆"];
- const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;const ctx=canvas.getContext("2d");if(!ctx)return null;
+ const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;const ctx=canvas.getContext("2d");if(!ctx)return null;ctx.scale(.5,.5);
  const bg=ctx.createLinearGradient(0,0,512,512);bg.addColorStop(0,"#ffffff");bg.addColorStop(1,"#e8edf7");ctx.fillStyle=bg;ctx.fillRect(0,0,512,512);
  ctx.save();ctx.strokeStyle="rgba(25,35,65,.22)";ctx.fillStyle="rgba(35,48,78,.13)";ctx.lineWidth=9;
  if(["pinstripe","chevron","rainbow"].includes(pattern)){for(let x=-512;x<1024;x+=pattern==="rainbow"?54:42){ctx.beginPath();if(pattern==="chevron"){ctx.moveTo(x,0);ctx.lineTo(x+90,128);ctx.lineTo(x,256);ctx.lineTo(x+90,384);ctx.lineTo(x,512);}else{ctx.moveTo(x,0);ctx.lineTo(x+512,512);}ctx.stroke();}}
