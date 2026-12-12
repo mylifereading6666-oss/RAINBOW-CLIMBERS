@@ -1,6 +1,11 @@
 # RAINBOW-CLIMBERS
 
-## Current release — v1.3.4
+## Current release — v1.3.5
+- 更新案内・公開バージョン・AevOmikujiとの互換情報をSupabaseの `aev_app_updates` から取得。ブラウザーHTTPキャッシュを使わない `fetch(..., { cache: 'no-store' })` と再検証ヘッダーを使用。
+- Supabaseの更新タイトル・説明・公開バージョンを更新案内に表示。取得できない場合は古い情報を最新版として扱わず、確認エラーを表示。
+- AevOmikujiとRAINBOW CLIMBERSの互換性を同じSupabase更新フィードで照合。
+
+## Previous release — v1.3.4
 - キャッシュ削除ボタンはゲームデータを保存し、IndexedDB書き込みキューの完了と保存状態を確認してからゲーム専用CacheStorageを削除して再読み込み。保存または削除に失敗した場合は再読み込みを中止。
 - バージョン更新案内に、セーブ後タイムスタンプ付きURLでゲーム本体を新規取得する「キャッシュを使用しない再読み込み」を追加。
 - 更新案内に公開中の最新版と、この端末で実行中の現在バージョンを明示。
