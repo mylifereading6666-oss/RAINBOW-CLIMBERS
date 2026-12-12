@@ -29,9 +29,12 @@
 <div class="login-card-heading"><span class="login-icon" aria-hidden="true">🔐</span><div><h2 id="gameLoginTitle">ゲームアカウント</h2><p class="small">AevOmikujiで作成したアカウントを使います。</p></div></div>
 <div class="login-status" id="homeLoginStatus" role="status" aria-live="polite">ログイン状態を確認しています…</div>
 <form id="gameAccountLoginForm" autocomplete="on">
+<div id="gameLoginFields">
 <label class="field" for="gameLoginId">① 匿名ID<input id="gameLoginId" name="username" type="text" autocomplete="username" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="AEV-XXXX-XXXX-XXXX-XXXX-XXXX" required></label>
 <label class="field" for="gameLoginPassword">② パスワード<input id="gameLoginPassword" name="password" type="password" autocomplete="current-password" placeholder="AevOmikujiで発行したパスワード" required></label>
-<div class="actions"><button id="gameLoginButton" type="submit">ゲームにログイン</button><button class="secondary" id="gameLogoutButton" type="button" hidden>ログアウト</button></div>
+<div class="actions"><button id="gameLoginButton" type="submit">ゲームにログイン</button></div>
+</div>
+<div class="actions"><button class="secondary" id="gameLogoutButton" type="button" hidden>ログアウト</button></div>
 </form>
 <p class="small login-help">アカウントを持っていない場合は、AevOmikujiで先に作成してください。ゲーム内では新規作成できません。</p>
 <a class="login-create-link" href="https://mylifereading6666-oss.github.io/AevOmikuji/#account" target="_blank" rel="noopener noreferrer">AevOmikujiでアカウントを作成する</a>
