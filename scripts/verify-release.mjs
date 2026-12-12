@@ -9,6 +9,8 @@ const pkg = readJson("../package.json");
 const version = readJson("../version.json");
 const game = read("game.js");
 const html = read("index.html");
+assert.ok(game.includes("matchEndWaitStartedAt>=120000"), "spectating matches must have a bounded end-wait fallback");
+assert.ok(game.includes("Date.now()-seenAt<12000"), "stale remote participants without state must be treated as disconnected");
 
 const appVersion = game.match(/APP_VERSION\s*=\s*["']([^"']+)["']/)?.[1];
 assert.ok(appVersion, "APP_VERSION must be declared in game.js");
