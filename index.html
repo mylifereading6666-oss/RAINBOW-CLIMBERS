@@ -37,7 +37,7 @@
 <a class="login-create-link" href="https://mylifereading6666-oss.github.io/AevOmikuji/#account" target="_blank" rel="noopener noreferrer">AevOmikujiでアカウントを作成する</a>
 </section><nav class="home-web-links" aria-label="関連Webサイト"><a href="https://mylifereading6666-oss.github.io/AevOmikuji/" target="_blank" rel="noopener noreferrer">🎴 AevOmikujiへ</a></nav>
 <p class="small" id="onlineCount">オンライン：確認中…</p>
-<div class="actions"><button class="secondary" id="saveGameBtn">ゲームデータを手動保存</button></div><p class="small" id="saveStatus" role="status">保存状態を確認しています…</p><p class="small" id="appVersion">バージョン確認中…</p>
+<div class="actions"><button class="secondary" id="saveGameBtn">ゲームデータを手動保存</button><button class="secondary" id="backupExportBtn">バックアップを書き出す</button><button class="secondary" id="backupImportBtn">バックアップから復元</button></div><input id="backupFile" type="file" accept="application/json,.json" hidden><p class="small" id="backupStatus" role="status">バックアップは端末内データの移行・復元に使用できます。ログイン情報は含まれません。</p><p class="small" id="saveStatus" role="status">保存状態を確認しています…</p><p class="small" id="appVersion">バージョン確認中…</p>
 <p class="small">ゲームデータはこの端末のブラウザー内に保存されます。ブラウザーデータの消去や端末変更で失われる場合があります。クラウド同期はありません。</p>
 </div></section>
 
@@ -81,5 +81,5 @@
 <div id="game" class="game"><div id="stage"></div><div id="startCountdown" class="countdown-overlay hidden" aria-live="assertive"><div id="countdownNumber" class="countdown-number">3</div></div><div class="hud"><div class="hudbox" id="raceInfo">RACE</div><div class="hudbox" id="placeInfo">順位</div></div><div class="tracked" id="trackedHud"></div><div class="notice" id="notice"></div><div id="eliminationChoice" class="elimination-choice hidden"><h2>レース脱落</h2><p>この後の行動を選択してください。</p><div class="actions"><button id="watch">観戦する</button><button class="secondary" id="eliminationAgain">再マッチ</button><button class="secondary" id="eliminationHome">ホーム</button></div></div><div class="gamebuttons"><button class="secondary" id="quit">終了</button></div><div class="controls" id="controls"><div class="pad" id="pad"><div class="stick" id="stick"></div></div><button class="jump" id="jump">JUMP</button></div></div>
 <section id="versionMismatch" class="screen"><div class="panel"><h2>ゲームの更新が必要です</h2><p id="versionMismatchText" class="small">バージョンを確認しています…</p><p id="versionLatest" class="small"></p><p class="small">更新前にゲームデータを保存します。キャッシュ削除では、ゲームのセーブデータやAevOmikujiのログイン情報は削除しません。他のAev0rnJP系Webサイトのキャッシュにも触れません。更新後にログイン期限が切れていた場合は、AevOmikujiで再ログインしてください。</p><div class="actions"><button id="clearCacheReload">保存してキャッシュを削除・再読み込み</button><button class="secondary" id="freshReload">保存してキャッシュを使わず再読み込み</button></div></div></section>
 <section id="result" class="screen"><div class="panel results"><h1 id="resultTitle">FINISH!</h1><p id="resultText"></p><div id="rankings"></div><div class="actions"><button id="again">もう一度</button><button class="secondary" id="resultHome">ホームへ</button></div></div></section>
-<script type="module" src="./game.js?v=20261212-126"></script>
+<script type="module" src="./game.js?v=20261212-127"></script>
 </body></html>
