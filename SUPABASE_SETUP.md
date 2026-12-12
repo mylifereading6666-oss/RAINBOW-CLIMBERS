@@ -14,7 +14,10 @@
 - [x] ゲーム専用テーブル3個を作成
 - [x] 全テーブルでRLSを有効化
 - [x] anon / authenticated の直接アクセスを拒否
-- [x] Edge Functionをデプロイ（version 2）
+- [x] Edge Functionをデプロイ（version 3）
+- [x] 難易度別オンライン人数APIを追加
+- [x] 自動マッチメイキング用テーブル・RPCを追加
+- [x] ルーム式ロビーを自動マッチメイキング式に変更
 - [x] SQLでルーム作成・参加者登録・退出をテスト
 - [x] GitHub Pagesをデプロイし、JavaScript構文チェックに成功
 
@@ -22,15 +25,18 @@
 
 - `rainbow_climbers_presence`
 - `rainbow_climbers_rooms`
-- `rainbow_climbers_room_players`
+- `rainbow_climbers_room_players`（旧ルーム方式・互換用）
+- `rainbow_climbers_matches`
+- `rainbow_climbers_match_players`
 
 ### Edge Functionの主な処理
 
 - AevOmikuji署名付きセッションの検証
 - サーバー側での管理者権限確認
-- ゲーム専用オンライン人数の集計
-- 待機ルームへの参加・状態取得・退出
-- 同じ人数・難易度のルームへのマッチング
+- EASY／NORMAL／HARD別オンライン人数の集計
+- 難易度・定員別の自動マッチメイキング
+- マッチング待機・状態取得・退出
+- 同じ人数・難易度のマッチへの自動参加
 - 30秒経過時の不足枠BOT補充
 - 定員到達または待機終了後の3秒カウントダウン状態
 
@@ -47,7 +53,7 @@
 - 管理者名「管理者」は、サーバーが管理者セッションと有効状態を確認した場合だけ付与します。
 - ゲーム専用オンライン人数はAevOmikujiのプレゼンス集計に混ぜません。
 
-## 未完了の機能
+## 現在の未完了機能
 
 **オンラインレースの試合中同期は未実装です。** 以下は今後の開発対象です。
 
