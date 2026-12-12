@@ -48,7 +48,7 @@
 <label class="field">参加人数<select id="botPlayers"><option value="7">7人（プレイヤー＋BOT 6人）</option><option value="10">10人（プレイヤー＋BOT 9人）</option></select></label>
 <label class="field">コース<select id="botCourse"><option value="forward">RAINBOW RUN（前進）</option><option value="lava">LAVA CLIMB（上昇）</option></select><span class="small">BOT対戦では選択したコースでプレイします。</span></label>
 <label class="field">難易度<select id="botDifficulty"><option value="EASY">EASY</option><option value="NORMAL" selected>NORMAL</option><option value="HARD">HARD</option></select></label>
-<label class="field wide">キャラクター<select id="botCharacter"><option value="0">かきちゃん（オレンジ）</option><option value="1">りんごちゃん（赤）</option><option value="2">ぶどうちゃん（紫）</option><option value="3">ぶるべりちゃん（青）</option><option value="4">れもんちゃん（黄色）</option><option value="5">めろんちゃん（緑）</option><option value="6">そーだちゃん（水色）</option></select></label>
+<label class="field wide">キャラクター<select id="botCharacter"><option value="0">かきちゃん（オレンジ）</option><option value="1">りんごちゃん（赤）</option><option value="2">ぶどうちゃん（紫）</option><option value="3">ぶるべりちゃん（青）</option><option value="4">れもんちゃん（黄色）</option><option value="5">めろんちゃん（緑）</option><option value="6">そーだちゃん（水色）</option></select><span class="small">ログイン中は保存済みキャラクターも選択できます。</span></label>
 </div>
 <div class="actions"><button id="botStart">BOT対戦を開始</button></div>
 </div></section>
@@ -56,7 +56,7 @@
 <section id="onlineLobby" class="screen"><div class="panel"><div class="formgrid" style="margin-top:14px">
 <label class="field">参加人数<select id="onlinePlayers"><option value="7">7人（プレイヤー＋BOT 6人）</option><option value="10">10人（プレイヤー＋BOT 9人）</option></select></label>
 <label class="field">難易度<select id="onlineDifficulty"><option value="EASY">EASY</option><option value="NORMAL" selected>NORMAL</option><option value="HARD">HARD</option></select></label>
-<label class="field wide">キャラクター<select id="onlineCharacter"><option value="0">かきちゃん（オレンジ）</option><option value="1">りんごちゃん（赤）</option><option value="2">ぶどうちゃん（紫）</option><option value="3">ぶるべりちゃん（青）</option><option value="4">れもんちゃん（黄色）</option><option value="5">めろんちゃん（緑）</option><option value="6">そーだちゃん（水色）</option></select></label>
+<label class="field wide">キャラクター<select id="onlineCharacter"><option value="0">かきちゃん（オレンジ）</option><option value="1">りんごちゃん（赤）</option><option value="2">ぶどうちゃん（紫）</option><option value="3">ぶるべりちゃん（青）</option><option value="4">れもんちゃん（黄色）</option><option value="5">めろんちゃん（緑）</option><option value="6">そーだちゃん（水色）</option></select><span class="small">ログイン中は保存済みキャラクターも選択できます。</span></label>
 </div>
 <div class="topbar"><h2>オンライン対戦</h2><button class="secondary" id="onlineBack">ホームへ</button></div>
 <p id="onlineStatus" class="small">接続準備中…</p><div class="achievement lobby-login-note"><b>アカウント状態</b><p class="small" id="lobbyLoginStatus">ログイン状態を確認しています…</p><p class="small">ログインが必要な場合はホーム画面の「ゲームアカウント」からログインしてください。</p><button class="secondary" id="lobbyGoLogin" type="button">ホーム画面でログイン</button></div><div class="achievement" style="margin-top:12px"><b>ゲーム専用ニックネーム</b><p id="nicknameStatus" class="small">ログイン状態を確認しています…</p><div class="actions"><input id="nicknameInput" maxlength="16" minlength="2" placeholder="2〜16文字" autocomplete="nickname" style="min-width:0;flex:1;padding:12px;border-radius:10px;border:1px solid #59659b;background:#111833;color:white"><button id="nicknameSave">保存・変更</button></div><p class="small">AevOmikujiのユーザー名とは別に、ゲーム内だけで使用します。初回設定後も変更できます。</p></div>
