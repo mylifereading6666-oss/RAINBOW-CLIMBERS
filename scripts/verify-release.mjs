@@ -9,6 +9,9 @@ const pkg = readJson("../package.json");
 const version = readJson("../version.json");
 const game = read("game.js");
 const html = read("index.html");
+assert.ok(game.includes('channel.on("broadcast",{event:"state"},applyRealtimeMatchState)'), "online matches must receive Supabase Realtime state broadcasts");
+assert.ok(game.includes("snapshotInterval=onlineRealtimeConnected?1500:500"), "online state polling must be reduced when realtime is connected");
+assert.ok(html.includes("@supabase/supabase-js@2.120.0"), "the realtime SDK must be pinned to a fixed version");
 assert.ok(game.includes("matchEndWaitStartedAt>=120000"), "spectating matches must have a bounded end-wait fallback");
 assert.ok(game.includes("Date.now()-seenAt<12000"), "stale remote participants without state must be treated as disconnected");
 
