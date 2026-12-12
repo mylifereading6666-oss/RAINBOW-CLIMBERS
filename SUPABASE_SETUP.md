@@ -16,7 +16,7 @@
 - [x] プレイヤー状態の更新・取得API
 - [x] BOT状態を配信する処理
 - [x] RLS有効化、anon/authenticatedからの直接アクセス拒否
-- [x] Edge Function version 6をACTIVEとしてデプロイ
+- [x] Edge Function version 7をACTIVEとしてデプロイ
 
 ## テーブル
 - `rainbow_climbers_presence`：ゲーム専用オンライン状態・難易度
