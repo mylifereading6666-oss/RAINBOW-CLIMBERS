@@ -48,5 +48,10 @@ assert.ok(read("index.html").includes('id="characterAccentColor"'), "accessory a
 assert.ok(!game.includes("select.innerHTML="), "character names must not be interpolated into HTML");
 const modelKeys = new Set([...game.matchAll(/key\s*===\s*["']([^"']+)["']/g)].map((match) => match[1]));
 assert.equal(modelKeys.size, 45, "all 45 catalog accessory model keys must have dedicated model branches");
+const motifBlock = game.slice(game.indexOf("const ACCESSORY_TEXTURE_MOTIFS={"), game.indexOf("function makeAccessoryTexture"));
+const textureKeys = new Set([...motifBlock.matchAll(/([a-z_]+):\[/g)].map((match) => match[1]));
+assert.equal(textureKeys.size, 45, "all 45 catalog accessories must have dedicated texture motifs");
+assert.ok(game.includes("mat.map=texture"), "accessory texture maps must be applied to 3D materials");
+
 
 console.log(`RAINBOW CLIMBERS release checks passed: v${version.version}`);
