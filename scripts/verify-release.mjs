@@ -28,6 +28,11 @@ assert.ok(game.includes("transparent:false,opacity:1,depthWrite:true,depthTest:t
 assert.ok(game.includes('camera.position.y=THREE.MathUtils.lerp(camera.position.y,player.position.y+(activeCourse==="lava"?8:11),.07)'), "forward camera must follow player at a higher viewing angle");
 assert.ok(game.includes("goal.position.set(platforms[12].userData.x,platforms[12].position.y,platforms[12].userData.z)"), "forward goal must align with the final generated platform");
 
+assert.ok(game.includes("function resolveBotCollisions(dt){"), "BOT-to-BOT collision handler must exist");
+assert.ok((game.match(/resolveBotCollisions\\(dt\\);/g) || []).length >= 2, "BOT collisions must be resolved in both courses");
+assert.ok(game.includes('playerAuthRequest({action:"character-select",id})'), "saved character selection must persist to the account");
+assert.ok(game.includes('"custom:"+character.id'), "saved characters must be added to the in-game character selectors");
+
 for (const marker of [
   "exportGameBackup",
   "importGameBackup",
