@@ -1,6 +1,6 @@
 # RAINBOW-CLIMBERS
 
-> Latest release: **v4.0.5** (2026-12-12) — movement controls now follow the camera orientation in both courses.
+> Latest release: **v4.0.5** (2026-12-12) — movement controls now follow the camera orientation in both courses (keyboard and touch pad).
 
 ## Current release — v4.0.4（2026-12-12）
 - LAVA CLIMBの足場間隔をキャラクター約1体分（足場の縁から縁まで1.2ユニット）に統一。スタート足場の幅も調整し、最初の足場間も同じ間隔に設定。
