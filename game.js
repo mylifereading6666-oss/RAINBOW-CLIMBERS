@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
 // 最新版はSupabaseのrainbow-climbers行から取得する。
-const APP_VERSION="4.0.22";
+const APP_VERSION="4.0.23";
 const DIFFS = ["EASY","NORMAL","HARD"];
 const STEPS = [1,5,10,25,50,100,250,500,750,1000];
 const CATS = [
@@ -203,7 +203,7 @@ async function initializeVersionSystem(){
   const rows=await response.json();
   if(!Array.isArray(rows)||!rows.length)throw new Error("Supabaseに公開中のRAINBOW CLIMBERSバージョンがありません");
   const remote=rows[0],latest=String(remote.version||"");
-  if(!/^\\d+\\.\\d+\\.\\d+$/.test(latest))throw new Error("公開バージョンの形式が正しくありません");
+  if(!/^\d+\.\d+\.\d+$/.test(latest))throw new Error("公開バージョンの形式が正しくありません");
   if(latest!==APP_VERSION){
    $("versionMismatchText").textContent="この端末で読み込まれているバージョン：v"+APP_VERSION;
    $("versionLatest").textContent="Supabaseに登録された最新バージョン：v"+latest;
