@@ -54,13 +54,73 @@ function loadSaveData(){
  return base;
 }
 let saveData=loadSaveData();
+let saveDbPromise=null,saveDbReady=false,saveWriteQueue=Promise.resolve();
+function openSaveDatabase(){
+ if(!("indexedDB" in window))return Promise.reject(new Error("IndexedDB is unavailable"));
+ if(saveDbPromise)return saveDbPromise;
+ saveDbPromise=new Promise((resolve,reject)=>{
+  const request=indexedDB.open("rainbow-climbers-save",1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("saves"))db.createObjectStore("saves",{keyPath:"id"});};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error("IndexedDB open failed"));
+ });
+ return saveDbPromise;
+}
+function idbSaveRecord(db,record){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("saves","readwrite");
+  tx.objectStore("saves").put(record);
+  tx.oncomplete=()=>resolve(true);
+  tx.onerror=()=>reject(tx.error||new Error("IndexedDB write failed"));
+  tx.onabort=()=>reject(tx.error||new Error("IndexedDB write aborted"));
+ });
+}
+function idbReadRecord(db){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("saves","readonly"),request=tx.objectStore("saves").get("primary");
+  request.onsuccess=()=>resolve(request.result||null);
+  request.onerror=()=>reject(request.error||new Error("IndexedDB read failed"));
+ });
+}
+async function initializeIndexedDbSave(){
+ try{
+  const db=await openSaveDatabase(),record=await idbReadRecord(db);
+  const localSnapshot=JSON.parse(localStorage.getItem(STORE)||"null");
+  const localTime=Date.parse(localSnapshot?.savedAt||"")||0;
+  const dbTime=Date.parse(record?.data?.savedAt||"")||0;
+  if(record?.data&&dbTime>=localTime){
+   saveData=normalizeBackupData(record.data);
+   localStorage.setItem(STORE,JSON.stringify(saveData));
+  }else{
+   if(localSnapshot&&localTime>0)saveData=normalizeBackupData(localSnapshot);
+   await idbSaveRecord(db,{id:"primary",data:saveData,updatedAt:new Date().toISOString(),schema:3});
+  }
+  saveDbReady=true;
+  const status=$("saveStatus");
+  if(status)status.textContent="IndexedDB保存を使用中："+new Date(saveData.savedAt||Date.now()).toLocaleString("ja-JP");
+ }catch(error){
+  saveDbReady=false;
+  console.warn("IndexedDBを利用できないためlocalStorageへフォールバックします",error);
+  const status=$("saveStatus");
+  if(status)status.textContent="端末内保存（互換モード）："+(error?.message||"IndexedDB unavailable");
+ }
+}
+void initializeIndexedDbSave();
 let characterPreviewRenderer=null,characterPreviewScene=null,characterPreviewCamera=null,characterPreviewMesh=null,characterDecalPaths=[],characterPreviewRotation=0,characterPreviewPointer=null;
 function persist(){
  try{
-  saveData.schema=2;saveData.savedAt=new Date().toISOString();
-  localStorage.setItem(STORE,JSON.stringify(saveData));
+  saveData.schema=3;saveData.savedAt=new Date().toISOString();
+  const snapshot=JSON.parse(JSON.stringify(saveData));
+  localStorage.setItem(STORE,JSON.stringify(snapshot));
+  if("indexedDB" in window){
+   saveWriteQueue=saveWriteQueue.catch(()=>{}).then(async()=>{
+    const db=await openSaveDatabase();
+    await idbSaveRecord(db,{id:"primary",data:snapshot,updatedAt:snapshot.savedAt,schema:3});
+    saveDbReady=true;
+   }).catch(error=>{saveDbReady=false;console.warn("IndexedDB save failed",error);});
+  }
   const status=$("saveStatus");
-  if(status)status.textContent="保存済み："+new Date(saveData.savedAt).toLocaleString("ja-JP");
+  if(status)status.textContent="保存済み："+new Date(saveData.savedAt).toLocaleString("ja-JP")+(saveDbReady?"（IndexedDB）":"");
   return true;
  }catch(error){
   const status=$("saveStatus");
