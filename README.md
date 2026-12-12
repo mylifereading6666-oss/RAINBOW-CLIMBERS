@@ -1,6 +1,7 @@
 # RAINBOW-CLIMBERS
 
-## Current release — v1.2.17
+## Current release — v1.2.18
+- READMEの保存先一覧をIndexedDB＋localStorage互換バックアップの実装に合わせて修正。
 - localStorageの既存セーブをIndexedDBへ自動移行し、IndexedDBを優先して読み込み・保存。互換性維持のためlocalStorageへもバックアップ保存し、IndexedDB利用不可時はフォールバック。
 - BOTシミュレーション担当者をサーバー側で選出し、最終通信から8秒以上経過した場合は活動中プレイヤーへ引継ぎ。
 - 進行度の異常な急増・終了後の状態変更をAPIで拒否し、BOT状態は担当ホストのみ更新可能。
@@ -609,7 +610,7 @@
 
 | データ | 保存先 |
 |---|---|
-| 実績・トロフィー・ゲーム進行・設定 | 端末内localStorage |
+| 実績・トロフィー・ゲーム進行・設定 | 端末内IndexedDB（localStorage互換バックアップあり） |
 | JSONバックアップ | 利用者が書き出したファイル |
 | ゲーム専用ニックネーム | Supabaseアカウント領域 |
 | キャラクター・アクセサリー装備外見 | Supabaseアカウント領域 |
