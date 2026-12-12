@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
 // 最新版はSupabaseのrainbow-climbers行から取得する。
-const APP_VERSION="4.0.20";
+const APP_VERSION="4.0.21";
 const DIFFS = ["EASY","NORMAL","HARD"];
 const STEPS = [1,5,10,25,50,100,250,500,750,1000];
 const CATS = [
@@ -556,8 +556,23 @@ for(const c of CATS){const ids=ACH.filter(a=>a.cat===c.id).map(a=>a.id);if(ids.e
 persist();renderTracked();}
 function renderTracked(){const ids=saveData.tracked[activeDiff]||[];$("trackedHud").innerHTML="<b>"+activeDiff+" 追跡中</b>"+(ids.length?ids.map(id=>{const a=ACH.find(x=>x.id===id);if(!a)return"";const p=progressFor(activeDiff,a);return '<div class="trackrow">'+a.title+' <span style="float:right">'+Math.floor(p*100)+'%</span><div class="bar"><i style="width:'+(p*100)+'%"></i></div></div>';}).join(""):"<div class='small'>実績画面で1〜3個設定できます</div>");}
 let adminAchievementsMode=Boolean(localStorage.getItem(ADMIN_SESSION_KEY)),adminAchievementCheckPromise=null,adminAchievementVerified=false;
-async function ensureAdminAchievementMode(){if(adminAchievementVerified)return adminAchievementsMode;if(adminAchievementCheckPromise)return adminAchievementCheckPromise;adminAchievementCheckPromise=(async()=>{if(!localStorage.getItem(ADMIN_SESSION_KEY)){adminAchievementsMode=false;adminAchievementVerified=true;return false;}try{const result=await playerAuthRequest({action:"character-list"});adminAchievementsMode=result.is_admin===true;adminAchievementVerified=true;return adminAchievementsMode;}catch(error){adminAchievementsMode=false;adminAchievementVerified=true;return false;}})();return adminAchievementCheckPromise;}
-function renderAchievements(){const d=$("achDifficulty").value,cat=$("achCategory").value,stats=adminAchievementsMode?Object.fromEntries(ACH.map(a=>[a.metric,Math.max(a.target,...ACH.filter(x=>x.metric===a.metric).map(x=>x.target))])):saveData.onlineStats[d],unlocked=adminAchievementsMode?ACH.map(a=>a.id):saveData.onlineUnlocked[d],trophies=adminAchievementsMode?CATS.map(c=>c.id):saveData.onlineTrophies[d];$("trophySummary").innerHTML='<div class="achievement"><b>'+d+' 実績進捗</b><div class="small">解除済み：'+unlocked.length+' / '+ACH.length+'　カテゴリートロフィー：'+trophies.length+' / '+CATS.length+'</div><div class="bar"><i style="width:'+(unlocked.length/ACH.length*100)+'%"></i></div><div class="small">'+CATS.map(c=>(trophies.includes(c.id)?'🏆 ':'🔒 ')+c.name).join("　")+"</div></div>";const list=ACH.filter(a=>cat==="all"||a.cat===cat);$("achievementList").innerHTML=list.map(a=>{const p=adminAchievementsMode?1:progressFor(d,a),un=unlocked.includes(a.id),sel=saveData.tracked[d].includes(a.id);return '<div class="achievement"><div class="achievement-head"><div><b>'+a.title+'</b> '+(un?'🏅':'')+'<div class="small">'+a.desc+'</div></div><div style="text-align:right;white-space:nowrap">'+(stats[a.metric]||0)+' / '+a.target+'<br><button class="'+(sel?'':'secondary')+'" data-track="'+a.id+'" style="padding:6px 9px;font-size:11px">'+(sel?'追跡中':'追跡する')+'</button></div></div><div class="bar"><i style="width:'+(p*100)+'%;background:'+CATS.find(c=>c.id===a.cat).color+'"></i></div></div>';}).join("");}
+async function ensureAdminAchievementMode(){
+ if(adminAchievementVerified)return adminAchievementsMode;
+ if(adminAchievementCheckPromise)return adminAchievementCheckPromise;
+ adminAchievementCheckPromise=(async()=>{
+  const adminToken=localStorage.getItem(ADMIN_SESSION_KEY)||"";
+  if(!adminToken){adminAchievementsMode=false;adminAchievementVerified=true;return false;}
+  onlineSessionToken=adminToken;onlineSessionKind="admin";
+  try{
+   const result=await gameApi("session-check");
+   adminAchievementsMode=result.ok===true&&result.role==="admin";
+  }catch(error){adminAchievementsMode=false;console.warn("管理者実績モードの確認に失敗しました",error);}
+  adminAchievementVerified=true;
+  return adminAchievementsMode;
+ })();
+ return adminAchievementCheckPromise;
+}
+function renderAchievements(){const d=$("achDifficulty").value,cat=$("achCategory").value,stats=adminAchievementsMode?Object.fromEntries(ACH.map(a=>[a.metric,Math.max(a.target,...ACH.filter(x=>x.metric===a.metric).map(x=>x.target))])):saveData.onlineStats[d],unlocked=adminAchievementsMode?ACH.map(a=>a.id):saveData.onlineUnlocked[d],trophies=adminAchievementsMode?CATS.map(c=>c.id):saveData.onlineTrophies[d];$("trophySummary").innerHTML='<div class="achievement"><b>'+d+' 実績進捗</b>'+(adminAchievementsMode?'<div class="small"><b>管理者モード：全実績・全カテゴリートロフィー解除済み</b></div>':'')+'<div class="small">解除済み：'+unlocked.length+' / '+ACH.length+'　カテゴリートロフィー：'+trophies.length+' / '+CATS.length+'</div><div class="bar"><i style="width:'+(unlocked.length/ACH.length*100)+'%"></i></div><div class="small">'+CATS.map(c=>(trophies.includes(c.id)?'🏆 ':'🔒 ')+c.name).join("　")+"</div></div>";const list=ACH.filter(a=>cat==="all"||a.cat===cat);$("achievementList").innerHTML=list.map(a=>{const p=adminAchievementsMode?1:progressFor(d,a),un=unlocked.includes(a.id),sel=saveData.tracked[d].includes(a.id);return '<div class="achievement"><div class="achievement-head"><div><b>'+a.title+'</b> '+(un?'🏅':'')+'<div class="small">'+a.desc+'</div></div><div style="text-align:right;white-space:nowrap">'+(stats[a.metric]||0)+' / '+a.target+'<br><button class="'+(sel?'':'secondary')+'" data-track="'+a.id+'" style="padding:6px 9px;font-size:11px">'+(sel?'追跡中':'追跡する')+'</button></div></div><div class="bar"><i style="width:'+(p*100)+'%;background:'+CATS.find(c=>c.id===a.cat).color+'"></i></div></div>';}).join("");}
 function toggleTrack(id){const d=$("achDifficulty").value,arr=saveData.tracked[d],i=arr.indexOf(id);if(i>=0)arr.splice(i,1);else if(arr.length<3)arr.push(id);else{notify("追跡できる実績は最大3個です");return;}persist();renderAchievements();if(d===activeDiff)renderTracked();}
 function accessoryMaterial(color,metalness=0){
  return new THREE.MeshStandardMaterial({color,roughness:.42,metalness});
