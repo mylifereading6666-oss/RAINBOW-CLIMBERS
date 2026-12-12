@@ -16,7 +16,7 @@
 - [x] プレイヤー状態の更新・取得API
 - [x] BOT状態を配信する処理
 - [x] RLS有効化、anon/authenticatedからの直接アクセス拒否
-- [x] Edge Function version 16をACTIVEとしてデプロイ
+- [x] Edge Function version 17をACTIVEとしてデプロイ
 - [x] マッチ再接続時の参加者・直近状態取得
 - [x] 切断参加者の最終通信時刻による表示制御
 - [x] 再接続時の脱落・ゴール済み状態の復元
