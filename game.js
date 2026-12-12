@@ -850,7 +850,7 @@ function updateClimbBots(dt){
   b.stun=Math.max(0,(b.stun||0)-dt);
   const oldX=b.mesh.position.x,oldZ=b.mesh.position.z;
   const wasY=b.mesh.position.y;
-  if(b.stun>0);
+  if(b.stun>0){
    b.mesh.position.x+=(b.kvx||0)*dt;
    b.mesh.position.z+=(b.kvz||0)*dt;
    b.kvy=(b.kvy||0)-18*dt;
