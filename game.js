@@ -202,8 +202,8 @@ async function initializeVersionSystem(){
   if(!/^\d+\.\d+\.\d+$/.test(latest))throw new Error("公開バージョンの形式が正しくありません");
   if(latest!==APP_VERSION){
    versionCheckOkay=false;
-   $("versionMismatchText").textContent="この端末のゲームは v"+APP_VERSION+"、公開中の最新版は v"+latest+" です。更新前にゲームデータを保存してください。";
-   $("versionLatest").textContent="公開中：v"+latest;
+   $("versionMismatchText").textContent="バージョンが一致していません。更新前にゲームデータを保存してください。";
+   $("versionLatest").textContent="公開中の最新版：v"+latest+" ／ この端末の現在のバージョン：v"+APP_VERSION;
    window.RAINBOW_LATEST_VERSION=latest;
    showScreen("versionMismatch");
   }else if(current)current.textContent="最新バージョン：v"+APP_VERSION;
@@ -215,7 +215,7 @@ async function initializeVersionSystem(){
   const aevVersion=await aevVersionResponse.json();
   if(integration.integration_version!=="2026.12.12.6"||integration.required_game_version!==APP_VERSION||integration.app_version!==String(aevVersion.version||"")){
    $("versionMismatchText").textContent="AevOmikujiとRAINBOW CLIMBERSの互換バージョンが一致しません。両方を最新版に更新してください。";
-   $("versionLatest").textContent="AevOmikuji互換バージョン："+String(integration.integration_version||"不明");
+   $("versionLatest").textContent="RAINBOW CLIMBERS 現在：v"+APP_VERSION+" ／ 公開最新版：v"+latest+" ／ AevOmikuji公開版：v"+String(aevVersion.version||"不明");
    showScreen("versionMismatch");
    window.RAINBOW_COMPATIBILITY_BLOCKED=true;versionCheckOkay=false;
   }else window.RAINBOW_COMPATIBILITY_BLOCKED=false;
@@ -225,7 +225,7 @@ async function initializeVersionSystem(){
 async function saveAndReload(mode){
  const ok=persist();
  if(!ok){$("versionMismatchText").textContent="保存できませんでした。更新を中止しました。端末の空き容量やブラウザー設定を確認してください。";return;}
- if(mode==="normal"){$("versionMismatchText").textContent="ゲームデータを保存しました。キャッシュを削除せず通常の再読み込みを行います…";location.reload();return;}
+ if(mode==="normal"){$("versionMismatchText").textContent="ゲームデータを保存しました。キャッシュを削除せず通常の再読み込みを行います…";location.reload();return;}if(mode==="bypass"){$("versionMismatchText").textContent="ゲームデータを保存しました。キャッシュを使用せず最新版を読み込んでいます…";const target=new URL("./",location.href);target.searchParams.set("nocache",String(Date.now()));location.replace(target.href);return;}
  $("versionMismatchText").textContent="ゲームデータを保存しました。更新ページを読み込んでいます…";
  const latest=window.RAINBOW_LATEST_VERSION||APP_VERSION;
  if(mode==="clear"&&"caches"in window){
@@ -238,6 +238,7 @@ async function saveAndReload(mode){
 }
 $("clearCacheReload").addEventListener("click",()=>saveAndReload("clear"));
 $("normalReload").addEventListener("click",()=>saveAndReload("normal"));
+$("bypassReload").addEventListener("click",()=>saveAndReload("bypass"));
 $("freshReload").addEventListener("click",()=>saveAndReload("fresh"));
 
 function hashSeed(value){let h=2166136261;for(const c of String(value)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
