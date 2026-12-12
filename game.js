@@ -3,7 +3,7 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION = "1.1.8";
+const APP_VERSION = "1.1.9";
 window.RAINBOW_COMPATIBILITY_ALLOWED=false;
 document.addEventListener("click",event=>{if(window.RAINBOW_COMPATIBILITY_ALLOWED)return;const target=event.target instanceof Element?event.target.closest("button,a") : null;if(!target)return;if(target.id==="clearCacheReload"||target.id==="freshReload")return;event.preventDefault();event.stopImmediatePropagation();},true);
 const DIFFS = ["EASY","NORMAL","HARD"];
@@ -54,6 +54,7 @@ function loadSaveData(){
  return base;
 }
 let saveData=loadSaveData();
+let characterPreviewRenderer=null,characterPreviewScene=null,characterPreviewCamera=null,characterPreviewMesh=null,characterDecalPaths=[];
 function persist(){
  try{
   saveData.schema=2;saveData.savedAt=new Date().toISOString();
@@ -145,17 +146,48 @@ async function loadCharacterEditor(){
  const status=$("characterStatus"),choices=$("characterAccessoryChoices"),select=$("characterSelect");status.textContent="所持品とキャラクターを読み込んでいます…";
  try{
   const [catalog,inventory,characters]=await Promise.all([playerAuthRequest({action:"accessory-catalog"}),playerAuthRequest({action:"accessory-inventory"}),playerAuthRequest({action:"character-list"})]);
-  accessoryCatalogCache=catalog.accessories||[];const owned=new Set((inventory.inventory||[]).map(x=>x.accessory_id));const available=accessoryCatalogCache.filter(x=>owned.has(x.accessory_id));const categoryNames={hat:"帽子",horns:"角",ears:"耳",clothes:"服",shoes:"靴",hair:"髪",back:"背中",tail:"尻尾",face:"顔",neck:"首元"};const categories=[...new Set(available.map(x=>x.category))];$("characterColorChoices").innerHTML=categories.map(cat=>'<label class="field">'+(categoryNames[cat]||cat)+'の色<input type="color" class="characterPartColor" data-category="'+cat+'" value="#f4e27a"></label>').join("");
-  choices.innerHTML=available.length?available.map(x=>'<label><input type="checkbox" class="characterAccessory" value="'+x.accessory_id+'"><span>'+x.display_name+' <small>('+x.rarity+')</small></span></label>').join(""):'<p class="small">所持アクセサリーがありません。AevOmikujiでおみくじを引いて集めてください。</p>';
+  accessoryCatalogCache=catalog.accessories||[];
+  const owned=new Set((inventory.inventory||[]).map(x=>x.accessory_id)),available=accessoryCatalogCache.filter(x=>owned.has(x.accessory_id));
+  const categoryNames={hat:"帽子",horns:"角",ears:"耳",clothes:"服",shoes:"靴",hair:"髪",back:"背中",tail:"尻尾",face:"顔",neck:"首元"};
+  const categories=[...new Set(available.map(x=>x.category))];
+  $("characterColorChoices").innerHTML=categories.map(cat=>'<label class="field">'+(categoryNames[cat]||cat)+'の色<input type="color" class="characterPartColor" data-category="'+cat+'" value="#f4e27a"></label>').join("");
+  const rarityNames={normal:"ノーマル",rare:"レア",super_rare:"スーパーレア",epic:"エピック",legendary:"レジェンダリー"};
+  choices.innerHTML=available.length?available.map(x=>'<label class="character-accessory-option"><input type="checkbox" class="characterAccessory" data-category="'+x.category+'" value="'+x.accessory_id+'"><span>'+x.display_name+' <small>('+rarityNames[x.rarity]+')</small></span></label>').join(""):'<p class="small">所持アクセサリーがありません。AevOmikujiでおみくじを引いて集めてください。</p>';
   select.innerHTML='<option value="">新しいキャラクターを作成</option>'+(characters.characters||[]).map(x=>'<option value="'+x.id+'">'+x.character_name+(x.is_selected?'（使用中）':'')+'</option>').join("");
-  select.onchange=()=>{const item=(characters.characters||[]).find(x=>x.id===select.value);selectedCharacterId=item?.id||"";const a=item?.appearance||{};$("characterName").value=item?.character_name||"";$("characterBodyColor").value=a.colors?.body||"#ff9b4a";$("characterAccessoryColor").value=a.colors?.accessory||"#f4e27a";document.querySelectorAll(".characterPartColor").forEach(el=>el.value=a.colors?.[el.dataset.category]||a.colors?.accessory||"#f4e27a");$("characterDecal").value=a.decal?.text||"";$("characterDecalShape").value=a.decal?.shape||"star";document.querySelectorAll(".characterAccessory").forEach(el=>el.checked=(a.accessoryIds||[]).includes(el.value));$("characterDelete").disabled=!item;};
-  if(characters.characters?.length){const active=characters.characters.find(x=>x.is_selected)||characters.characters[0];select.value=active.id;select.onchange();}else{$("characterDelete").disabled=true;selectedCharacterId="";}
-  status.textContent="所持アクセサリー "+available.length+"種類 ／ キャラクター "+(characters.characters||[]).length+"/10体";
+  select.onchange=()=>{const item=(characters.characters||[]).find(x=>x.id===select.value);selectedCharacterId=item?.id||"";const a=item?.appearance||{};$("characterName").value=item?.character_name||"";$("characterBodyColor").value=a.colors?.body||"#ff9b4a";$("characterAccessoryColor").value=a.colors?.accessory||"#f4e27a";document.querySelectorAll(".characterPartColor").forEach(el=>el.value=a.colors?.[el.dataset.category]||a.colors?.accessory||"#f4e27a");$("characterDecal").value=a.decal?.text||"";$("characterDecalShape").value=a.decal?.shape||"star";$("characterDecalColor").value=a.decal?.color||"#ffffff";characterDecalPaths=Array.isArray(a.decal?.paths)?a.decal.paths:[];document.querySelectorAll(".characterAccessory").forEach(el=>el.checked=(a.accessoryIds||[]).includes(el.value));$("characterDelete").disabled=!item;renderDecalCanvas();renderCharacterPreview();};
+  document.querySelectorAll(".characterAccessory").forEach(el=>el.addEventListener("change",()=>{if(el.checked)document.querySelectorAll('.characterAccessory[data-category="'+el.dataset.category+'"]').forEach(other=>{if(other!==el)other.checked=false;});renderCharacterPreview();}));
+  document.querySelectorAll("#characterEditor input,#characterEditor select").forEach(el=>el.addEventListener("input",renderCharacterPreview));
+  if(characters.characters?.length){const active=characters.characters.find(x=>x.is_selected)||characters.characters[0];select.value=active.id;select.onchange();}else{$("characterDelete").disabled=true;selectedCharacterId="";characterDecalPaths=[];renderDecalCanvas();renderCharacterPreview();}
+  setupDecalDrawing();status.textContent="所持アクセサリー "+available.length+"種類 ／ キャラクター "+(characters.characters||[]).length+"/10体。各カテゴリー1点ずつ装備できます。";
  }catch(e){status.textContent=e.message;}
+}
+function renderDecalCanvas(){
+ const canvas=$("characterDecalCanvas");if(!canvas)return;const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);
+ const color=$("characterDecalColor")?.value||"#ffffff",shape=$("characterDecalShape")?.value||"star",glyph=({star:"★",heart:"♥",bolt:"ϟ",circle:"●",diamond:"◆",crown:"♛",none:""})[shape]||"";
+ if(glyph){ctx.fillStyle=color;ctx.font="bold 86px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(glyph,70,128);}
+ for(const path of characterDecalPaths){if(!path.points?.length)continue;ctx.beginPath();ctx.strokeStyle=path.color;ctx.lineWidth=path.width;ctx.lineCap="round";ctx.lineJoin="round";path.points.forEach((p,i)=>{const x=p.x*canvas.width,y=p.y*canvas.height;if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)});ctx.stroke();}
+ const text=$("characterDecal")?.value||"";if(text){ctx.fillStyle=color;ctx.font="bold 44px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(text.slice(0,24),320,128,300);}
+}
+function setupDecalDrawing(){
+ const canvas=$("characterDecalCanvas");if(!canvas||canvas.dataset.bound)return;canvas.dataset.bound="1";let active=null;
+ const point=e=>{const r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))};};
+ canvas.addEventListener("pointerdown",e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);active={color:$("characterDecalColor").value,width:Number($("characterDecalWidth").value),points:[point(e)]};characterDecalPaths.push(active);renderDecalCanvas();renderCharacterPreview();});
+ canvas.addEventListener("pointermove",e=>{if(!active)return;active.points.push(point(e));if(active.points.length>100)active.points.shift();renderDecalCanvas();renderCharacterPreview();});
+ const stop=()=>{active=null};canvas.addEventListener("pointerup",stop);canvas.addEventListener("pointercancel",stop);
+ $("characterDecalClear").onclick=()=>{characterDecalPaths=[];renderDecalCanvas();renderCharacterPreview();};
+ $("characterDecal").addEventListener("input",renderDecalCanvas);$("characterDecalShape").addEventListener("change",renderDecalCanvas);$("characterDecalColor").addEventListener("input",renderDecalCanvas);
+}
+function renderCharacterPreview(){
+ const host=$("characterPreview");if(!host||!window.THREE)return;
+ if(!characterPreviewRenderer){characterPreviewScene=new THREE.Scene();characterPreviewScene.background=new THREE.Color(0x222b50);characterPreviewCamera=new THREE.PerspectiveCamera(38,1,.1,30);characterPreviewCamera.position.set(0,1.6,5.4);characterPreviewCamera.lookAt(0,.85,0);characterPreviewRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false});characterPreviewRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));characterPreviewRenderer.setSize(Math.max(240,host.clientWidth||300),260);host.innerHTML="";host.appendChild(characterPreviewRenderer.domElement);characterPreviewScene.add(new THREE.HemisphereLight(0xffffff,0x485080,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(-3,5,5);characterPreviewScene.add(light);}
+ const w=Math.max(240,host.clientWidth||300);characterPreviewRenderer.setSize(w,260,false);characterPreviewCamera.aspect=w/260;characterPreviewCamera.updateProjectionMatrix();
+ if(characterPreviewMesh){characterPreviewScene.remove(characterPreviewMesh);characterPreviewMesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}});}
+ const appearance={accessoryIds:[...document.querySelectorAll(".characterAccessory:checked")].map(x=>x.value),colors:{body:$("characterBodyColor").value,accessory:$("characterAccessoryColor").value,...Object.fromEntries([...document.querySelectorAll(".characterPartColor")].map(el=>[el.dataset.category,el.value]))},decal:{text:$("characterDecal").value.trim(),shape:$("characterDecalShape").value,color:$("characterDecalColor").value,paths:characterDecalPaths}};
+ characterPreviewMesh=makeBean(0xff9b4a,"",appearance);characterPreviewMesh.position.y=-.12;characterPreviewScene.add(characterPreviewMesh);characterPreviewRenderer.render(characterPreviewScene,characterPreviewCamera);
 }
 async function saveCharacterEditor(){
  const status=$("characterStatus"),button=$("characterSave");button.disabled=true;
- try{const appearance={accessoryIds:[...document.querySelectorAll(".characterAccessory:checked")].map(x=>x.value),colors:{body:$("characterBodyColor").value,accessory:$("characterAccessoryColor").value,...Object.fromEntries([...document.querySelectorAll(".characterPartColor")].map(el=>[el.dataset.category,el.value]))},decal:{text:$("characterDecal").value.trim(),shape:$("characterDecalShape").value}};
+ try{const appearance={accessoryIds:[...document.querySelectorAll(".characterAccessory:checked")].map(x=>x.value),colors:{body:$("characterBodyColor").value,accessory:$("characterAccessoryColor").value,...Object.fromEntries([...document.querySelectorAll(".characterPartColor")].map(el=>[el.dataset.category,el.value]))},decal:{text:$("characterDecal").value.trim(),shape:$("characterDecalShape").value,color:$("characterDecalColor").value,paths:characterDecalPaths}};
  const data=await playerAuthRequest({action:"character-save",id:selectedCharacterId||undefined,character_name:$("characterName").value.trim()||"マイキャラクター",appearance,is_selected:true});selectedCharacterId=data.character.id;selectedCharacterAppearance=appearance;status.textContent="保存しました。このキャラクターを使用します。";await loadCharacterEditor();
  }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
 }
@@ -240,12 +272,79 @@ persist();renderTracked();}
 function renderTracked(){const ids=saveData.tracked[activeDiff]||[];$("trackedHud").innerHTML="<b>"+activeDiff+" 追跡中</b>"+(ids.length?ids.map(id=>{const a=ACH.find(x=>x.id===id);if(!a)return"";const p=progressFor(activeDiff,a);return '<div class="trackrow">'+a.title+' <span style="float:right">'+Math.floor(p*100)+'%</span><div class="bar"><i style="width:'+(p*100)+'%"></i></div></div>';}).join(""):"<div class='small'>実績画面で1〜3個設定できます</div>");}
 function renderAchievements(){const d=$("achDifficulty").value,cat=$("achCategory").value,stats=saveData.onlineStats[d];const list=ACH.filter(a=>cat==="all"||a.cat===cat);$("achievementList").innerHTML=list.map(a=>{const p=progressFor(d,a),un=saveData.onlineUnlocked[d].includes(a.id),sel=saveData.tracked[d].includes(a.id);return '<div class="achievement"><div class="achievement-head"><div><b>'+a.title+'</b> '+(un?'🏅':'')+'<div class="small">'+a.desc+'</div></div><div style="text-align:right;white-space:nowrap">'+(stats[a.metric]||0)+' / '+a.target+'<br><button class="'+(sel?'':'secondary')+'" data-track="'+a.id+'" style="padding:6px 9px;font-size:11px">'+(sel?'追跡中':'追跡する')+'</button></div></div><div class="bar"><i style="width:'+(p*100)+'%;background:'+CATS.find(c=>c.id===a.cat).color+'"></i></div></div>';}).join("");}
 function toggleTrack(id){const d=$("achDifficulty").value,arr=saveData.tracked[d],i=arr.indexOf(id);if(i>=0)arr.splice(i,1);else if(arr.length<3)arr.push(id);else{notify("追跡できる実績は最大3個です");return;}persist();renderAchievements();if(d===activeDiff)renderTracked();}
+function accessoryMaterial(color,metalness=0){
+ return new THREE.MeshStandardMaterial({color,roughness:.42,metalness});
+}
+function makeAccessoryModel(item,appearance){
+ const cat=item.category,key=item.model_key||item.accessory_id,color=appearance.colors?.[cat]||appearance.colors?.accessory||item.default_color||"#f4e27a";
+ const mat=accessoryMaterial(color,["horn_crystal","horn_stardragon","hat_celestial","back_halo"].includes(key)?.45:0);
+ const group=new THREE.Group(),add=(geo,m=mat,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);group.add(o);return o;};
+ const accent=accessoryMaterial(appearance.colors?.accent||"#ffffff",.25);
+ if(cat==="hat"){
+  if(key==="cap_baseball"){add(new THREE.SphereGeometry(.37,16,12,0,Math.PI*2,0,Math.PI/2),mat,0,1.03,0);add(new THREE.BoxGeometry(.48,.06,.34),mat,0,1.01,.31);}
+  else if(key==="hat_bucket"){add(new THREE.CylinderGeometry(.31,.34,.22,20),mat,0,1.04,0);add(new THREE.CylinderGeometry(.49,.49,.055,24),mat,0,.94,0);}
+  else if(key==="hat_beanie"){add(new THREE.SphereGeometry(.37,18,12),mat,0,1.04,0);add(new THREE.TorusGeometry(.31,.07,8,20),mat,0,.91,0);}
+  else if(key==="hat_crown_paper"||key==="hat_rainbow"){add(new THREE.CylinderGeometry(.34,.34,.13,24),mat,0,.98,0);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;add(new THREE.ConeGeometry(.09,.32,5),i%2?accent:mat,Math.cos(a)*.25,1.19,Math.sin(a)*.25);}}
+  else if(key==="hat_moon"){add(new THREE.TorusGeometry(.25,.08,10,24),mat,0,1.08,0);add(new THREE.SphereGeometry(.17,16,12),accent,.18,1.18,0);}
+  else if(key==="hat_celestial"){add(new THREE.CylinderGeometry(.32,.38,.35,12),mat,0,1.08,0);add(new THREE.TorusGeometry(.36,.035,8,24),accent,0,.9,0);add(new THREE.SphereGeometry(.1,12,8),accent,0,1.3,0);}
+  else {add(new THREE.SphereGeometry(.36,16,12,0,Math.PI*2,0,Math.PI/2),mat,0,1.03,0);add(new THREE.TorusGeometry(.37,.035,8,24),accent,0,.99,0);}
+ }else if(cat==="horns"){
+  const h=key==="horn_small"?.32:key==="horn_crystal"?.48:key==="horn_stardragon"?.62:.52;
+  for(const side of [-1,1]){const horn=add(new THREE.ConeGeometry(key==="horn_crystal"?.12:.15,h, key==="horn_crystal"?6:9),mat,side*.23,1.12,0);horn.rotation.z=side*-.32;if(key==="horn_crystal")add(new THREE.OctahedronGeometry(.13),accent,side*.23,1.12+h*.38,0);}
+ }else if(cat==="ears"){
+  for(const side of [-1,1]){const geo=key==="ears_round"?new THREE.SphereGeometry(.2,12,10):new THREE.ConeGeometry(key==="ears_wing"?.2:.17,.46,8);const ear=add(geo,mat,side*.36,1.12,-.015);ear.rotation.z=side*-.42;if(key==="ears_cat"||key==="ears_fox"){const inner=accessoryMaterial("#f3a6b9");add(new THREE.ConeGeometry(.075,.25,7),inner,side*.36,1.12,.11);}}
+ }else if(cat==="clothes"){
+  const cloth=add(new THREE.CapsuleGeometry(.505,.64,5,14),mat,0,.58,0);cloth.scale.set(1.04,1,1.04);
+  if(key==="shirt_hoodie"||key==="shirt_nebula"){add(new THREE.TorusGeometry(.18,.075,8,18),mat,0,.93,-.08);}
+  if(key==="shirt_phoenix"||key==="shirt_cosmic"){add(new THREE.BoxGeometry(.7,.12,.06),accent,0,.48,.49);}
+  if(key==="shirt_star"){add(new THREE.OctahedronGeometry(.16),accent,0,.64,.51);}
+ }else if(cat==="shoes"){
+  for(const side of [-1,1]){add(new THREE.BoxGeometry(.34,.2,.48),mat,side*.22,.09,.1);add(new THREE.BoxGeometry(.34,.055,.49),accent,side*.22,.025,.1);if(key==="shoes_high_top"||key==="shoes_comet"||key==="shoes_lightning")add(new THREE.BoxGeometry(.28,.18,.08),accent,side*.22,.17,-.02);}
+ }else if(cat==="hair"){
+  add(new THREE.SphereGeometry(.39,18,12,0,Math.PI*2,0,Math.PI/2),mat,0,1.02,-.02);
+  if(key==="hair_twin"){for(const side of [-1,1])add(new THREE.SphereGeometry(.18,12,10),mat,side*.37,.98,-.02);}
+  if(key==="hair_prism"||key==="hair_gradient")for(let i=0;i<3;i++)add(new THREE.SphereGeometry(.12,10,8),i===1?accent:mat,(i-1)*.2,1.2,-.02);
+ }else if(cat==="back"){
+  if(key==="back_jetpack"){for(const side of [-1,1]){add(new THREE.CylinderGeometry(.12,.15,.52,12),mat,side*.2,.53,-.48);add(new THREE.ConeGeometry(.1,.2,10),accent,side*.2,.2,-.48);}}
+  else if(key==="back_halo"){const halo=add(new THREE.TorusGeometry(.52,.045,10,32),mat,0,1.1,-.6);halo.rotation.x=.25;}
+  else if(key==="back_constellation"){const cape=add(new THREE.ConeGeometry(.58,.9,4,1,true),mat,0,.38,-.45);cape.rotation.x=Math.PI;}
+  else for(const side of [-1,1]){const wing=add(new THREE.SphereGeometry(.32,12,10),mat,side*.42,.72,-.48);wing.scale.set(1.1,.55,1.45);wing.rotation.z=side*.4;if(key==="back_wings")for(let i=0;i<3;i++)add(new THREE.ConeGeometry(.09,.32,7),accent,side*(.35+i*.1),.85-i*.13,-.58);}
+ }else if(cat==="tail"){
+  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,.38,-.35),new THREE.Vector3(0,.22,-.72),new THREE.Vector3(key==="tail_fox"?.3:.12,.4,-.95),new THREE.Vector3(key==="tail_comet"?.48:.18,.72,-1.12)]);
+  add(new THREE.TubeGeometry(curve,18,key==="tail_fox"?.14:.105,8,false),mat);
+  if(key==="tail_comet")add(new THREE.SphereGeometry(.17,12,10),accent,.48,.72,-1.12);
+  if(key==="tail_ribbon"){const ribbon=add(new THREE.TorusGeometry(.17,.05,8,18),accent,.18,.7,-1.12);ribbon.rotation.x=Math.PI/2;}
+ }else if(cat==="face"){
+  if(key==="glasses_round"){for(const side of [-1,1]){const lens=add(new THREE.TorusGeometry(.13,.025,8,20),mat,side*.17,.72,.46);lens.scale.set(1,1,.45);}add(new THREE.BoxGeometry(.16,.025,.025),mat,0,.72,.46);}
+  else {const star=add(new THREE.OctahedronGeometry(.13),mat,0,.72,.47);star.scale.set(1,1,.25);}
+ }else if(cat==="neck"){
+  const scarf=add(new THREE.TorusGeometry(.3,.09,8,24),mat,0,.9,0);scarf.rotation.x=Math.PI/2;
+  if(key==="neck_galaxy")for(let i=0;i<4;i++)add(new THREE.SphereGeometry(.035,8,6),accent,Math.cos(i*Math.PI/2)*.3,.9,Math.sin(i*Math.PI/2)*.3);
+ }
+ return group;
+}
+function drawCharacterDecalCanvas(decal){
+ const canvas=document.createElement("canvas");canvas.width=512;canvas.height=256;const ctx=canvas.getContext("2d");
+ if(!ctx)return canvas;
+ ctx.clearRect(0,0,512,256);
+ const shapeGlyph=({star:"★",heart:"♥",bolt:"ϟ",circle:"●",diamond:"◆",crown:"♛",none:""})[decal?.shape]||"";
+ if(shapeGlyph){ctx.fillStyle=decal?.color||"#ffffff";ctx.font="bold 100px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(shapeGlyph,92,128);}
+ for(const path of decal?.paths||[]){if(!Array.isArray(path.points)||!path.points.length)continue;ctx.beginPath();ctx.strokeStyle=path.color||"#ffffff";ctx.lineWidth=Number(path.width)||8;ctx.lineCap="round";ctx.lineJoin="round";path.points.forEach((pt,i)=>{const x=pt.x*512,y=pt.y*256;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();}
+ if(decal?.text){ctx.fillStyle=decal.color||"#ffffff";ctx.font="bold 58px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(decal.text).slice(0,24),310,128,310);}
+ return canvas;
+}
 function makeBean(color,name="",appearance=null){
- const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:appearance?.colors?.body||color,roughness:.48});
- const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.62,5,12),mat);body.position.y=.58;g.add(body);
+ const g=new THREE.Group(),bodyMat=new THREE.MeshStandardMaterial({color:appearance?.colors?.body||color,roughness:.48});
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.62,5,12),bodyMat);body.position.y=.58;g.add(body);
  const arms=[],legs=[];
- for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.48,3,8),mat);arm.position.set(side*.48,.62,0);g.add(arm);arms.push(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.38,3,8),mat);leg.position.set(side*.22,.08,0);g.add(leg);legs.push(leg);}
- if(appearance){for(const id of appearance.accessoryIds||[]){const item=accessoryCatalogCache.find(x=>x.accessory_id===id),cat=item?.category||"";const accent=new THREE.MeshStandardMaterial({color:appearance.colors?.[cat]||appearance.colors?.accessory||0xf4e27a,roughness:.42});if(["hat","horns","ears"].includes(cat)){const part=new THREE.Mesh(cat==="horns"?new THREE.ConeGeometry(.14,.42,8):new THREE.SphereGeometry(.22,10,8),accent);part.position.set(0,cat==="hat"?.98:1.18,.02);g.add(part);if(cat==="ears"){const other=part.clone();other.position.x=.34;part.position.x=-.34;g.add(other);}}else if(cat==="tail"||cat==="back"){const part=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),accent);part.position.set(cat==="tail"?0:.52,.45,-.42);g.add(part);}else{const part=new THREE.Mesh(new THREE.BoxGeometry(.34,.12,.05),accent);part.position.set(0,cat==="neck"?.9:cat==="shoes"?.05:.55,.47);g.add(part);}}if(appearance.decal?.text){const canvas=document.createElement("canvas");canvas.width=256;canvas.height=96;const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.font="bold 34px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";const shapeGlyph=({star:"★",heart:"♥",bolt:"ϟ",circle:"●",none:""})[appearance.decal.shape]||"";ctx.fillText(shapeGlyph,34,48,48);ctx.fillText(String(appearance.decal.text).slice(0,18),145,48,205);const tex=new THREE.CanvasTexture(canvas);const decal=new THREE.Mesh(new THREE.PlaneGeometry(.62,.23),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));decal.position.set(0,.57,.49);g.add(decal);}}const eyeMat=new THREE.MeshStandardMaterial({color:0x171a2e});for(const x of [-.16,.16]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),eyeMat);eye.position.set(x,.72,.42);g.add(eye);}
+ for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.48,3,8),bodyMat);arm.position.set(side*.48,.62,0);g.add(arm);arms.push(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.38,3,8),bodyMat);leg.position.set(side*.22,.08,0);g.add(leg);legs.push(leg);}
+ if(appearance){
+  for(const id of appearance.accessoryIds||[]){const item=accessoryCatalogCache.find(x=>x.accessory_id===id);if(item)g.add(makeAccessoryModel(item,appearance));}
+  const decal=appearance.decal||{},canvas=drawCharacterDecalCanvas(decal),texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  const decalMat=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,side:THREE.DoubleSide});
+  if(decal.text||(decal.paths||[]).length||decal.shape&&decal.shape!=="none"){const plane=new THREE.Mesh(new THREE.PlaneGeometry(.76,.38),decalMat);plane.position.set(0,.58,.505);g.add(plane);}
+ }
+ const eyeMat=new THREE.MeshStandardMaterial({color:0x171a2e});for(const x of [-.16,.16]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),eyeMat);eye.position.set(x,.72,.42);g.add(eye);}
  if(name){const canvas=document.createElement("canvas");canvas.width=256;canvas.height=64;const ctx=canvas.getContext("2d");ctx.fillStyle="rgba(12,20,43,.62)";ctx.beginPath();ctx.roundRect(8,8,240,48,18);ctx.fill();ctx.font="bold 25px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=4;ctx.strokeStyle="rgba(0,0,0,.35)";ctx.strokeText(name,128,32,220);ctx.fillStyle="#fff";ctx.fillText(name,128,32,220);const texture=new THREE.CanvasTexture(canvas);texture.minFilter=THREE.LinearFilter;const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false,opacity:.82}));tag.position.set(0,1.9,0);tag.scale.set(1.75,.44,1);g.add(tag);}
  g.userData.ragdollParts={arms,legs};return g;
 }
