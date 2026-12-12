@@ -31,8 +31,17 @@
 <p id="onlineStatus" class="small">接続準備中…</p><div class="achievement" style="margin-top:12px"><b>ゲーム専用ニックネーム</b><p id="nicknameStatus" class="small">ログイン状態を確認しています…</p><div class="actions"><input id="nicknameInput" maxlength="16" minlength="2" placeholder="2〜16文字" autocomplete="nickname" style="min-width:0;flex:1;padding:12px;border-radius:10px;border:1px solid #59659b;background:#111833;color:white"><button id="nicknameSave">保存・変更</button></div><p class="small">AevOmikujiのユーザー名とは別に、ゲーム内だけで使用します。初回設定後も変更できます。</p></div>
 <div class="achievement" style="margin-top:14px"><b>難易度別オンライン人数</b><div id="difficultyOnlineCounts" class="online-difficulty-counts"><div class="small">人数を取得しています…</div></div></div>
 <div class="achievement" style="margin-top:14px"><div class="topbar"><b>自動マッチメイキング</b><b id="onlineRoomCount">0 / 7</b></div><div id="onlineRoster" class="small" style="margin-top:10px">マッチング待機者はいません。</div><p id="onlineTimer" class="small"></p></div>
-<div class="actions"><button id="onlineJoin">この条件で対戦を検索</button><button class="secondary" id="onlineLeave">検索を退出</button></div>
+<div class="actions"><button id="onlineJoin">この条件で対戦を検索</button><button class="secondary" id="onlineLeave">検索を退出</button><button class="secondary" id="gameSupportBtn">ゲーム専用お問い合わせ</button></div>
 <p class="small">AevOmikujiのアカウントを共通利用します。難易度ごとに自動マッチングし、最大30秒でBOTを補充します。試合中のリアルタイム同期は別途必要です。</p>
+</div></section>
+
+<section id="gameSupport" class="screen"><div class="panel">
+<div class="topbar"><h2>ゲーム専用お問い合わせ</h2><button class="secondary" id="gameSupportBack">戻る</button></div>
+<p class="small">RAINBOW CLIMBERS専用窓口です。AevOmikujiのお問い合わせとは別管理です。パスワードやログイン用トークンは送信しないでください。</p>
+<div class="achievement"><b>新しいお問い合わせ</b><label class="field">件名<input id="gameSupportSubject" maxlength="100" placeholder="例：オンライン対戦で接続が切れる"></label><label class="field">内容<textarea id="gameSupportMessage" rows="5" maxlength="3000" placeholder="発生した状況、画面に表示されたエラー、発生した日時など"></textarea></label><button id="gameSupportCreate">送信する</button></div>
+<div class="achievement"><div class="topbar"><b>送信済みお問い合わせ</b><button class="secondary" id="gameSupportRefresh">更新</button></div><div id="gameSupportTickets"></div><div id="gameSupportThread"></div></div>
+<div id="gameSupportAdmin" class="achievement hidden"><b>管理者専用：ゲーム問い合わせ管理</b><div id="gameSupportAdminList"></div><div id="gameSupportAdminThread"></div></div>
+<p class="small" id="gameSupportStatus" role="status">問い合わせ一覧を読み込んでください。</p>
 </div></section>
 <section id="achievements" class="screen"><div class="panel"><div class="topbar"><h2>実績コレクション</h2><button class="secondary" id="backHome">戻る</button></div>
 <div class="formgrid"><label class="field">難易度<select id="achDifficulty"><option>EASY</option><option selected>NORMAL</option><option>HARD</option></select></label><label class="field">カテゴリ<select id="achCategory"><option value="all">すべて</option><option value="play">プレイ</option><option value="wins">勝利</option><option value="survival">生存・脱落</option><option value="actions">アクション</option><option value="match">難易度・マッチ</option></select></label></div>
