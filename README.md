@@ -1,12 +1,11 @@
 # RAINBOW-CLIMBERS
 
-> Latest release: **v4.0.16** (2026-12-12) — administrator accounts can create and save their own custom characters without a player login.
+> Latest release: **v4.0.17** (2026-12-12) — administrators start with every achievement unlocked across all difficulties.
 
-## Current release — v4.0.16（2026-12-12）
-- 管理者ログインだけでキャラクター作成・編集・削除・選択が可能。管理者キャラクターは一般プレイヤーのキャラクターと別テーブルに保存し、相互に混在しない。
-- 管理者のオンライン対戦でも、選択中の管理者キャラクター外見を参加者へ同期。
-- 管理者アカウントにAevOmikujiプレイヤーアカウントが紐づいていない場合、アクセサリー装備は不可。体色・デカール・自由描画は作成・保存可能。
-- 互換ID `2026.12.12.21`を維持し、AevOmikuji v4.0.16と同期。
+## Current release — v4.0.17（2026-12-12）
+- 管理者アカウントで実績画面を開くと、EASY・NORMAL・HARDの全実績と全カテゴリートロフィーが最初から解除済み・進捗100%で表示されます。
+- 管理者の全解除表示は管理者セッション専用の表示で、一般プレイヤーの実績・進捗・保存データは変更しません。
+- AevOmikuji管理者セッションをサーバーで確認してから管理者モードを有効化します。
 
 ## Previous release — v4.0.15（2026-12-12）
 - 管理者専用コレクションの本人専用表示に対応。互換IDを維持。
