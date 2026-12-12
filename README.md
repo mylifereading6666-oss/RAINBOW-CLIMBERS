@@ -1,8 +1,13 @@
 # RAINBOW-CLIMBERS
 
-> Latest release: **v4.0.21** (2026-12-12) — administrator achievement unlock verification fixed; independent Supabase version checking and login-preserving updates.
+> Latest release: **v4.0.22** (2026-12-12) — administrator unlock display is reset safely on logout and player login.
 
-## Current release — v4.0.21（2026-12-12）
+## Current release — v4.0.22（2026-12-12）
+- 管理者実績の全解除表示を維持しつつ、管理者ログアウト・一般プレイヤーログイン時に管理者表示モードを必ず解除するよう修正。管理者の全解除表示が一般プレイヤーへ引き継がれません。
+- 管理者ログイン時はRAINBOW CLIMBERS APIで管理者セッションを検証し、EASY・NORMAL・HARDの全150実績と5カテゴリートロフィーを解除済み・進捗100%として表示します。
+- リリース検査に、管理者モードの解除・一般ユーザーへの非引継ぎも確認するテストを追加。
+
+## Previous release — v4.0.21（2026-12-12）
 - 管理者実績の判定を修正。管理者専用セッションをRAINBOW CLIMBERS APIの `session-check` で検証し、管理者として確認できた場合だけ管理者実績モードを有効化します。一般プレイヤー用APIへ管理者トークンを渡さないようにしました。
 - 管理者モードではEASY・NORMAL・HARDの全150実績と5カテゴリートロフィーを解除済み・進捗100%として表示します。画面に「管理者モード：全実績・全カテゴリートロフィー解除済み」と明示します。
 - 全解除表示は管理者専用の表示状態であり、一般プレイヤーの実績・進捗・セーブデータは変更しません。
