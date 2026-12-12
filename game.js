@@ -521,7 +521,12 @@ function makeAccessoryTexture(item){
  else if(["wave","flame"].includes(pattern)){for(let y=0;y<512;y+=52){ctx.beginPath();for(let x=0;x<=512;x+=8){const yy=y+Math.sin(x/28+y/45)*(pattern==="flame"?24:16);if(x===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);}ctx.stroke();}}
  else if(["diamond","crystal","scales"].includes(pattern)){for(let y=-64;y<576;y+=64)for(let x=-64;x<576;x+=64){ctx.beginPath();if(pattern==="scales")ctx.arc(x+32,y+32,30,Math.PI,Math.PI*2);else{ctx.moveTo(x+32,y);ctx.lineTo(x+64,y+32);ctx.lineTo(x+32,y+64);ctx.lineTo(x,y+32);ctx.closePath();}ctx.stroke();}}
  else for(let ring=1;ring<7;ring++){ctx.beginPath();ctx.arc(256,256,ring*38,0,Math.PI*2);ctx.stroke();}
- ctx.restore();ctx.save();ctx.fillStyle="rgba(255,255,255,.82)";ctx.beginPath();ctx.arc(256,256,94,0,Math.PI*2);ctx.fill();ctx.strokeStyle="rgba(24,34,62,.25)";ctx.lineWidth=8;ctx.beginPath();ctx.arc(256,256,94,0,Math.PI*2);ctx.stroke();ctx.fillStyle="rgba(27,39,69,.72)";ctx.font="bold 118px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(emblem,256,258);ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=5;ctx.strokeRect(12,12,488,488);ctx.strokeRect(25,25,462,462);ctx.restore();
+ ctx.restore();
+ const seed=[...key].reduce((value,char)=>((value*33)+char.charCodeAt(0))>>>0,5381);
+ ctx.save();ctx.globalAlpha=.16;ctx.strokeStyle="rgba(28,39,70,.65)";ctx.lineWidth=5;
+ for(let i=0;i<5+(seed%9);i++){const x=(seed*(i+3)+i*71)%512,y=((seed>>>((i%4)*5))+i*53)%512;ctx.beginPath();if(i%3===0){ctx.arc(x,y,10+(seed+i*7)%24,0,Math.PI*2);}else if(i%3===1){ctx.moveTo(x-18,y-12);ctx.lineTo(x+18,y+12);ctx.lineTo(x-8,y+22);}else{ctx.moveTo(x-16,y);ctx.lineTo(x+16,y);ctx.moveTo(x,y-16);ctx.lineTo(x,y+16);}ctx.stroke();}
+ ctx.restore();
+ ctx.save();ctx.fillStyle="rgba(255,255,255,.82)";ctx.beginPath();ctx.arc(256,256,94,0,Math.PI*2);ctx.fill();ctx.strokeStyle="rgba(24,34,62,.25)";ctx.lineWidth=8;ctx.beginPath();ctx.arc(256,256,94,0,Math.PI*2);ctx.stroke();ctx.fillStyle="rgba(27,39,69,.72)";ctx.font="bold 118px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(emblem,256,258);ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=5;ctx.strokeRect(12,12,488,488);ctx.strokeRect(25,25,462,462);ctx.restore();
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;texture.needsUpdate=true;return texture;
 }
 function makeAccessoryModel(item,appearance){
