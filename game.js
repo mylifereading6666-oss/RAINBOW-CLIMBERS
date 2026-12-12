@@ -107,6 +107,8 @@ async function initializeIndexedDbSave(){
 }
 void initializeIndexedDbSave();
 let characterPreviewRenderer=null,characterPreviewScene=null,characterPreviewCamera=null,characterPreviewMesh=null,characterDecalPaths=[],characterPreviewRotation=0,characterPreviewPointer=null;
+let characterPreviewAnimationFrame=0;
+function startCharacterPreviewAnimation(){if(characterPreviewAnimationFrame)cancelAnimationFrame(characterPreviewAnimationFrame);const tick=()=>{const host=$("characterPreview");if(!host||!host.getClientRects().length||!characterPreviewRenderer||!characterPreviewMesh){characterPreviewAnimationFrame=0;return;}const time=performance.now()*.001;characterPreviewMesh.traverse(node=>{if(node.userData.rarityEffect){node.rotation.y=time*(node.userData.effectSpeed||.5);node.scale.setScalar(1+Math.sin(time*3)*.035);node.children.forEach(child=>{if(child.userData.sparklePhase!==undefined)child.position.y=.9+Math.sin(time*2.2+child.userData.sparklePhase)*.16;});}});characterPreviewRenderer.render(characterPreviewScene,characterPreviewCamera);characterPreviewAnimationFrame=requestAnimationFrame(tick);};tick();}
 function persist(){
  let localSaved=false,localError=null;
  try{
@@ -410,7 +412,7 @@ function renderCharacterPreview(){
  const w=Math.max(240,host.clientWidth||300);characterPreviewRenderer.setSize(w,260,false);characterPreviewCamera.aspect=w/260;characterPreviewCamera.updateProjectionMatrix();
  if(characterPreviewMesh){characterPreviewScene.remove(characterPreviewMesh);characterPreviewMesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}});}
  const appearance={accessoryIds:[...document.querySelectorAll(".characterAccessory:checked")].map(x=>x.value),colors:{body:$("characterBodyColor").value,accessory:$("characterAccessoryColor").value,accent:$("characterAccentColor").value,...Object.fromEntries([...document.querySelectorAll(".characterPartColor")].map(el=>[el.dataset.category,el.value]))},decal:{text:$("characterDecal").value.trim(),shape:$("characterDecalShape").value,pattern:$("characterDecalPattern").value,target:$("characterDecalTarget").value,color:$("characterDecalColor").value,paths:characterDecalPaths}};
- characterPreviewMesh=makeBean(0xff9b4a,"",appearance);characterPreviewMesh.position.y=-.12;characterPreviewMesh.rotation.y=characterPreviewRotation;characterPreviewScene.add(characterPreviewMesh);characterPreviewRenderer.render(characterPreviewScene,characterPreviewCamera);
+ characterPreviewMesh=makeBean(0xff9b4a,"",appearance);characterPreviewMesh.position.y=-.12;characterPreviewMesh.rotation.y=characterPreviewRotation;characterPreviewScene.add(characterPreviewMesh);startCharacterPreviewAnimation();characterPreviewRenderer.render(characterPreviewScene,characterPreviewCamera);
 }
 async function saveCharacterEditor(){
  const status=$("characterStatus"),button=$("characterSave");button.disabled=true;
@@ -511,7 +513,7 @@ back_jetpack:["circuit","✚"],back_halo:["orbit","☼"],back_constellation:["st
 glasses_round:["grid","○"],face_star:["starfield","★"],face_neon:["circuit","✧"],neck_galaxy:["starfield","✦"],scarf_warm:["knit","❖"]};
 function makeAccessoryTexture(item){
  const key=item.model_key||item.accessory_id,[pattern,emblem]=ACCESSORY_TEXTURE_MOTIFS[key]||["grid","◆"];
- const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;const ctx=canvas.getContext("2d");if(!ctx)return null;ctx.scale(.5,.5);
+ const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;const ctx=canvas.getContext("2d");if(!ctx)return null;
  const bg=ctx.createLinearGradient(0,0,512,512);bg.addColorStop(0,"#ffffff");bg.addColorStop(1,"#e8edf7");ctx.fillStyle=bg;ctx.fillRect(0,0,512,512);
  ctx.save();ctx.strokeStyle="rgba(25,35,65,.22)";ctx.fillStyle="rgba(35,48,78,.13)";ctx.lineWidth=9;
  if(["pinstripe","chevron","rainbow"].includes(pattern)){for(let x=-512;x<1024;x+=pattern==="rainbow"?54:42){ctx.beginPath();if(pattern==="chevron"){ctx.moveTo(x,0);ctx.lineTo(x+90,128);ctx.lineTo(x,256);ctx.lineTo(x+90,384);ctx.lineTo(x,512);}else{ctx.moveTo(x,0);ctx.lineTo(x+512,512);}ctx.stroke();}}
@@ -523,6 +525,10 @@ function makeAccessoryTexture(item){
  else for(let ring=1;ring<7;ring++){ctx.beginPath();ctx.arc(256,256,ring*38,0,Math.PI*2);ctx.stroke();}
  ctx.restore();
  const seed=[...key].reduce((value,char)=>((value*33)+char.charCodeAt(0))>>>0,5381);
+ // High-resolution micro-detail: deterministic stitch marks, grain and edge seams.
+ ctx.save();ctx.globalAlpha=.22;ctx.strokeStyle="rgba(22,30,58,.55)";ctx.lineWidth=2;
+ for(let i=0;i<96;i++){const x=(seed*(i+11)+i*97)%480+16,y=((seed>>>((i%4)*6))+i*61)%480+16;if(i%3===0){ctx.beginPath();ctx.arc(x,y,2+(i%4),0,Math.PI*2);ctx.stroke();}else{ctx.beginPath();ctx.moveTo(x-4,y-3);ctx.lineTo(x+4,y+3);ctx.stroke();}}
+ ctx.globalAlpha=.34;ctx.lineWidth=4;ctx.strokeRect(8,8,496,496);ctx.strokeRect(17,17,478,478);ctx.restore();
  ctx.save();ctx.globalAlpha=.16;ctx.strokeStyle="rgba(28,39,70,.65)";ctx.lineWidth=5;
  for(let i=0;i<5+(seed%9);i++){const x=(seed*(i+3)+i*71)%512,y=((seed>>>((i%4)*5))+i*53)%512;ctx.beginPath();if(i%3===0){ctx.arc(x,y,10+(seed+i*7)%24,0,Math.PI*2);}else if(i%3===1){ctx.moveTo(x-18,y-12);ctx.lineTo(x+18,y+12);ctx.lineTo(x-8,y+22);}else{ctx.moveTo(x-16,y);ctx.lineTo(x+16,y);ctx.moveTo(x,y-16);ctx.lineTo(x,y+16);}ctx.stroke();}
  ctx.restore();
@@ -535,7 +541,7 @@ function makeAccessoryModel(item,appearance){
  const rarityFinish={normal:[0,.62,0],rare:[.12,.5,0],super_rare:[.25,.4,.035],epic:[.38,.34,.075],legendary:[.58,.28,.16]}[item.rarity]||[0,.48,0];
  mat.metalness=Math.max(mat.metalness,rarityFinish[0]);mat.roughness=rarityFinish[1];
  if(rarityFinish[2]){mat.emissive=new THREE.Color(color);mat.emissiveIntensity=rarityFinish[2];}
- const group=new THREE.Group();group.name="accessory-"+key;group.userData.accessoryId=item.accessory_id;const texture=makeAccessoryTexture(item);if(texture){mat.map=texture;mat.bumpMap=texture;mat.bumpScale=.018;mat.needsUpdate=true;}const add=(geo,m=mat,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);group.add(o);return o;};
+ const group=new THREE.Group();group.name="accessory-"+key;group.userData.accessoryId=item.accessory_id;const texture=makeAccessoryTexture(item);if(texture){mat.map=texture;mat.bumpMap=texture;mat.roughnessMap=texture;mat.bumpScale=.028;mat.needsUpdate=true;}const add=(geo,m=mat,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);group.add(o);return o;};
  const accent=accessoryMaterial(appearance.colors?.accent||"#ffffff",.25);
  if(cat==="hat"){
   if(key==="cap_baseball"){add(new THREE.SphereGeometry(.37,16,12,0,Math.PI*2,0,Math.PI/2),mat,0,1.03,0);add(new THREE.BoxGeometry(.48,.06,.34),mat,0,1.01,.31);}
@@ -636,6 +642,25 @@ function makeAccessoryModel(item,appearance){
  if(key==="face_neon"){const visor=add(new THREE.BoxGeometry(.58,.12,.045),mat,0,.72,.48);visor.material=accessoryMaterial(color,.55);band(0,.72,.48,.22,.018,accent);}
  if(key==="scarf_warm"){for(const side of [-1,1]){const tail=add(new THREE.BoxGeometry(.14,.42,.08),mat,side*.18,.58,.28);tail.rotation.z=side*.18;}}
  if(key==="neck_galaxy"){star(0,.72,.38,.12,accent);}
+ // Rarity-specific visual effects: orbit ring and floating glints for high-tier items.
+ const rarityFxStyle={
+  rare:{color:0x63c9ff,ring:.34,count:3,speed:.55},
+  super_rare:{color:0x9c7bff,ring:.42,count:5,speed:.8},
+  epic:{color:0xff8bd7,ring:.5,count:7,speed:1.05},
+  legendary:{color:0xffd76a,ring:.58,count:10,speed:1.35}
+ }[item.rarity];
+ if(rarityFxStyle){
+  const fx=new THREE.Group();fx.name="accessory-rarity-effect";fx.userData.rarityEffect=true;fx.userData.effectSpeed=rarityFxStyle.speed;
+  const glow=new THREE.MeshBasicMaterial({color:rarityFxStyle.color,transparent:true,opacity:item.rarity==="rare"?.28:.42,blending:THREE.AdditiveBlending,depthWrite:false});
+  const orbit=new THREE.Mesh(new THREE.TorusGeometry(rarityFxStyle.ring,.012,6,48),glow);orbit.rotation.x=Math.PI/2.7;fx.add(orbit);
+  const sparkMat=new THREE.MeshBasicMaterial({color:rarityFxStyle.color,transparent:true,opacity:.86,blending:THREE.AdditiveBlending,depthWrite:false});
+  for(let i=0;i<rarityFxStyle.count;i++){
+   const a=i*Math.PI*2/rarityFxStyle.count,rad=rarityFxStyle.ring+.06;
+   const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(item.rarity==="legendary"?.045:.032,0),sparkMat);
+   sparkle.position.set(Math.cos(a)*rad,.9+Math.sin(a*2)*.18,Math.sin(a)*rad);sparkle.userData.sparklePhase=a;fx.add(sparkle);
+  }
+  group.add(fx);
+ }
  return group;
 }
 function drawCharacterDecalCanvas(decal){
