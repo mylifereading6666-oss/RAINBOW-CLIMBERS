@@ -532,6 +532,9 @@ function makeAccessoryTexture(item){
 function makeAccessoryModel(item,appearance){
  const cat=item.category,key=item.model_key||item.accessory_id,color=appearance.colors?.[cat]||appearance.colors?.accessory||item.default_color||"#f4e27a";
  const mat=accessoryMaterial(color,["horn_crystal","horn_stardragon","hat_celestial","back_halo"].includes(key)?.45:0);
+ const rarityFinish={normal:[0,.62,0],rare:[.12,.5,0],super_rare:[.25,.4,.035],epic:[.38,.34,.075],legendary:[.58,.28,.16]}[item.rarity]||[0,.48,0];
+ mat.metalness=Math.max(mat.metalness,rarityFinish[0]);mat.roughness=rarityFinish[1];
+ if(rarityFinish[2]){mat.emissive=new THREE.Color(color);mat.emissiveIntensity=rarityFinish[2];}
  const group=new THREE.Group();group.name="accessory-"+key;group.userData.accessoryId=item.accessory_id;const texture=makeAccessoryTexture(item);if(texture){mat.map=texture;mat.bumpMap=texture;mat.bumpScale=.018;mat.needsUpdate=true;}const add=(geo,m=mat,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);group.add(o);return o;};
  const accent=accessoryMaterial(appearance.colors?.accent||"#ffffff",.25);
  if(cat==="hat"){
