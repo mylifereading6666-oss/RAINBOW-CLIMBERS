@@ -267,12 +267,16 @@
 **Specification baseline:** 2026-12-12
 
 
-## 13. オンライン対戦バックエンドの準備状況（2026-12-12）
+## 13. オンライン対戦バックエンドの状況（2026-12-12）
 
-AevOmikujiと同じSupabaseプロジェクトに、ゲーム専用のバックエンドソースを追加した。
+AevOmikujiと同じSupabaseプロジェクトに、ゲーム専用バックエンドを追加し、接続設定を反映した。
 
-- SQL migration: `20261212_rainbow_climbers_multiplayer.sql`
-- Edge Function: `rainbow-climbers-api`
-- セットアップ手順: [SUPABASE_SETUP.md](./SUPABASE_SETUP.md)
+- SQL migration: `20261212_rainbow_climbers_multiplayer` — **適用済み**
+- Edge Function: `rainbow-climbers-api` — **デプロイ済み（version 2）**
+- RAINBOW-CLIMBERSのGitHub Pages — **デプロイ済み**
+- SQLのルーム作成・参加者登録・退出処理 — **テスト実行済み**
+- ゲーム側の共有セッション確認・オンライン待機画面 — **実装済み**
 
-現在は、AevOmikuji共有セッションを読むゲーム側のオンライン待機画面と、ゲーム専用APIへの接続コードを追加済み。SupabaseへのSQL適用・Edge Functionデプロイは未実施。マッチ成立後の試合中同期（移動・ジャンプ・着地・脱落・BOT状態）も未実装のため、オンライン対戦はまだ利用可能ではない。既存のおみくじ認証・抽選・プレゼンス機能は変更しない方針。
+ただし、マッチ成立後の試合中同期（移動・ジャンプ・着地・落下・接触・ノックバック・ゴール・観戦・再接続）は未実装。したがって、**オンライン対戦の接続基盤は稼働準備済みだが、オンラインレース自体はまだプレイできない。**
+
+既存のおみくじの認証・抽選・プレゼンス集計は変更せず、ゲーム専用テーブルとプレゼンスを分離している。詳細は [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) を参照。
