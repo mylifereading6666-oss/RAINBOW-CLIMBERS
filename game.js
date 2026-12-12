@@ -88,14 +88,17 @@ function updateBots(dt){
     b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,targetX,Math.min(1,dt*2.8));
     const jumpEdge=currentPlatform.userData.z-currentPlatform.userData.d/2+.95;
     if(stage<platforms.length-1&&b.mesh.position.z<=jumpEdge){
-     b.kvy=10.5;
+     const missChance=activeDiff==="EASY"?.08:activeDiff==="NORMAL"?.16:.27;
+     b.jumpMiss=Math.random()<missChance;
+     b.kvy=b.jumpMiss?5.2:10.5;
      b.grounded=false;
      b.jumpTargetStage=nextStage;
+     b.jumpMissOffset=b.jumpMiss?(Math.random()<.5?-2.4:2.4):0;
      b.lastJumpStage=stage;
     }
    }else if(b.jumpTargetStage!==undefined&&b.jumpTargetStage!==null){
     const landingPlatform=platforms[b.jumpTargetStage];
-    b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,landingPlatform.userData.x,Math.min(1,dt*3.2));
+    b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,landingPlatform.userData.x+(b.jumpMissOffset||0),Math.min(1,dt*3.2));
    }
    b.progress+=b.baseSpeed*mult*dt;
    b.mesh.position.z=b.startZ-b.progress*7.2;
@@ -114,6 +117,8 @@ function updateBots(dt){
      supported=true;
      b.grounded=true;
      b.jumpTargetStage=null;
+     b.jumpMiss=false;
+     b.jumpMissOffset=0;
      break;
     }
    }
