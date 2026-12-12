@@ -22,6 +22,8 @@ for (const marker of [
   "importGameBackup",
   "syncFinalOnlineState",
   "matchmaking-resume",
+  "const resumeState=resume?onlineResumeState:null",
+  "onlineFinished=!!resumeState?.finished",
   "state-update",
   "state-poll",
 ]) {
