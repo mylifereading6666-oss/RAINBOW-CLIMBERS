@@ -3,7 +3,22 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION="1.3.4";
+const APP_VERSION="1.3.5";
+const INTEGRATION_VERSION="2026.12.12.7";
+const UPDATE_FEED_URL='https://urlkupivhliwzdgdkygr.supabase.co/rest/v1/aev_app_updates';
+const UPDATE_FEED_API_KEY='sb_publishable_Hsa7Z6eelekaDsuCL1DAyQ_bDW3c-Bq';
+const UPDATE_FEED_ANON_TOKEN='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVybGt1cGl2aGxpd3pkZ2RreWdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNzM1MDgsImV4cCI6MjExMTk0OTUwOH0.q2OCGVGqkDsxZO3zQH52CQwcjPuQM80aliBCUgQ9EJk';
+async function fetchPublicAppUpdates(){
+ const response=await fetch(UPDATE_FEED_URL+'?select=app_id,app_name,version,integration_version,required_app_id,required_version,title,message,published_at&order=app_id.asc',{
+  method:'GET',cache:'no-store',
+  headers:{apikey:UPDATE_FEED_API_KEY,Authorization:'Bearer '+UPDATE_FEED_ANON_TOKEN,'Cache-Control':'no-cache, no-store, max-age=0','Pragma':'no-cache'}
+ });
+ if(!response.ok)throw new Error('Supabaseの更新情報を取得できません（HTTP '+response.status+'）');
+ const rows=await response.json();
+ if(!Array.isArray(rows))throw new Error('Supabaseの更新情報の形式が正しくありません');
+ return rows.filter(row=>row&&row.is_published===true);
+}
+
 window.RAINBOW_COMPATIBILITY_ALLOWED=false;
 document.addEventListener("click",event=>{if(window.RAINBOW_COMPATIBILITY_ALLOWED||window.RAINBOW_COMPATIBILITY_BLOCKED!==true)return;const target=event.target instanceof Element?event.target.closest("button,a") : null;if(!target)return;if(!["onlineBtn","onlineJoin","characterEditorBtn"].includes(target.id))return;event.preventDefault();event.stopImmediatePropagation();},true);
 const DIFFS = ["EASY","NORMAL","HARD"];
@@ -196,31 +211,34 @@ async function initializeVersionSystem(){
  const current=$("appVersion");if(current)current.textContent="現在のバージョン：v"+APP_VERSION;
  const status=$("saveStatus");if(status)status.textContent=saveData.savedAt?"最終保存："+new Date(saveData.savedAt).toLocaleString("ja-JP"):"まだ保存されていません";
  try{
-  const response=await fetch("./version.json?check="+Date.now(),{cache:"no-store"});
-  if(!response.ok)throw new Error("version.jsonを取得できません");
-  const remote=await response.json(),latest=String(remote.version||"");
-  if(!/^\d+\.\d+\.\d+$/.test(latest))throw new Error("公開バージョンの形式が正しくありません");
-  if(latest!==APP_VERSION){
+  const updates=await fetchPublicAppUpdates();
+  const own=updates.find(row=>row.app_id==="rainbow-climbers");
+  const aev=updates.find(row=>row.app_id==="aevomikuji");
+  if(!own||!aev)throw new Error("Supabaseに公開中の更新情報がありません");
+  window.RAINBOW_LATEST_VERSION=String(own.version||"");
+  if(!/^\\d+\\.\\d+\\.\\d+$/.test(window.RAINBOW_LATEST_VERSION))throw new Error("ゲームの公開バージョン形式が正しくありません");
+  if(own.version!==APP_VERSION){
    versionCheckOkay=false;
-   $("versionMismatchText").textContent="バージョンが一致していません。更新前にゲームデータを保存してください。";
-   $("versionLatest").textContent="公開中の最新版：v"+latest+" ／ この端末の現在のバージョン：v"+APP_VERSION;
-   window.RAINBOW_LATEST_VERSION=latest;
+   $("versionMismatchText").textContent=(own.title||"ゲームの更新が必要です")+"。"+(own.message||"最新版が公開されています。");
+   $("versionLatest").textContent="Supabase公開最新版：v"+own.version+" ／ この端末の現在のバージョン：v"+APP_VERSION;
    showScreen("versionMismatch");
   }else if(current)current.textContent="最新バージョン：v"+APP_VERSION;
-  const integrationResponse=await fetch("https://mylifereading6666-oss.github.io/AevOmikuji/integration.json?check="+Date.now(),{cache:"no-store"});
-  if(!integrationResponse.ok)throw new Error("AevOmikujiの互換性情報を取得できません");
-  const integration=await integrationResponse.json();
-  const aevVersionResponse=await fetch("https://mylifereading6666-oss.github.io/AevOmikuji/version.json?check="+Date.now(),{cache:"no-store"});
-  if(!aevVersionResponse.ok)throw new Error("AevOmikujiの公開バージョンを取得できません");
-  const aevVersion=await aevVersionResponse.json();
-  if(integration.integration_version!=="2026.12.12.6"||integration.required_game_version!==APP_VERSION||integration.app_version!==String(aevVersion.version||"")){
+  const compatible=own.integration_version===INTEGRATION_VERSION&&aev.integration_version===INTEGRATION_VERSION&&own.required_app_id===aev.app_id&&own.required_version===aev.version;
+  if(!compatible){
    $("versionMismatchText").textContent="AevOmikujiとRAINBOW CLIMBERSの互換バージョンが一致しません。両方を最新版に更新してください。";
-   $("versionLatest").textContent="RAINBOW CLIMBERS 現在：v"+APP_VERSION+" ／ 公開最新版：v"+latest+" ／ AevOmikuji公開版：v"+String(aevVersion.version||"不明");
+   $("versionLatest").textContent="RAINBOW CLIMBERS：v"+own.version+" ／ AevOmikuji：v"+aev.version+" ／ 互換情報："+String(own.integration_version||"不明");
    showScreen("versionMismatch");
    window.RAINBOW_COMPATIBILITY_BLOCKED=true;versionCheckOkay=false;
   }else window.RAINBOW_COMPATIBILITY_BLOCKED=false;
   window.RAINBOW_COMPATIBILITY_ALLOWED=versionCheckOkay;
- }catch(error){if(current)current.textContent="バージョン確認不可（現在 v"+APP_VERSION+"）";$("versionMismatchText").textContent="バージョン確認に失敗しました。ネットワークを確認して再読み込みしてください。";showScreen("versionMismatch");window.RAINBOW_COMPATIBILITY_BLOCKED=true;window.RAINBOW_COMPATIBILITY_ALLOWED=false;console.warn(error);}
+ }catch(error){
+  if(current)current.textContent="バージョン確認不可（現在 v"+APP_VERSION+"）";
+  $("versionMismatchText").textContent="Supabaseから更新情報を取得できませんでした。ネットワークを確認して再読み込みしてください。";
+  $("versionLatest").textContent=error?.message||"更新情報の取得に失敗しました。";
+  showScreen("versionMismatch");
+  window.RAINBOW_COMPATIBILITY_BLOCKED=true;window.RAINBOW_COMPATIBILITY_ALLOWED=false;
+  console.warn(error);
+ }
 }
 async function saveAndReload(mode){
  const ok=persist();
