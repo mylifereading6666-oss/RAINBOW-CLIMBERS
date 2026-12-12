@@ -716,7 +716,13 @@ function makeAccessoryModel(item,appearance){
  if(key==="face_neon"){const visor=add(new THREE.BoxGeometry(.58,.12,.045),mat,0,.72,.48);visor.material=accessoryMaterial(color,.55);band(0,.72,.48,.22,.018,accent);}
  if(key==="scarf_warm"){for(const side of [-1,1]){const tail=add(new THREE.BoxGeometry(.14,.42,.08),mat,side*.18,.58,.28);tail.rotation.z=side*.18;}}
  if(key==="neck_galaxy"){star(0,.72,.38,.12,accent);}
- // Align every hat model to the top surface of the bean character.\n if(cat==="hat"){\n  group.updateMatrixWorld(true);\n  const hatBounds=new THREE.Box3().setFromObject(group);\n  if(Number.isFinite(hatBounds.min.y))group.position.y+=1.4-hatBounds.min.y;\n }\n // Rarity-specific visual effects: orbit ring and floating glints for high-tier items.
+ // Align every hat model to the top surface of the bean character.
+ if(cat==="hat"){
+  group.updateMatrixWorld(true);
+  const hatBounds=new THREE.Box3().setFromObject(group);
+  if(Number.isFinite(hatBounds.min.y))group.position.y+=1.4-hatBounds.min.y;
+ }
+ // Rarity-specific visual effects: orbit ring and floating glints for high-tier items.
  const rarityFxStyle={
   rare:{color:0x63c9ff,ring:.34,count:3,speed:.55},
   super_rare:{color:0x9c7bff,ring:.42,count:5,speed:.8},
