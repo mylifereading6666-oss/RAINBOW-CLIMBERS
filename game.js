@@ -3,7 +3,7 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION="1.2.13";
+const APP_VERSION="1.2.14";
 window.RAINBOW_COMPATIBILITY_ALLOWED=false;
 document.addEventListener("click",event=>{if(window.RAINBOW_COMPATIBILITY_ALLOWED)return;const target=event.target instanceof Element?event.target.closest("button,a") : null;if(!target)return;if(target.id==="clearCacheReload"||target.id==="freshReload")return;event.preventDefault();event.stopImmediatePropagation();},true);
 const DIFFS = ["EASY","NORMAL","HARD"];
@@ -245,7 +245,7 @@ function renderCharacterPreview(){
  }
  const w=Math.max(240,host.clientWidth||300);characterPreviewRenderer.setSize(w,260,false);characterPreviewCamera.aspect=w/260;characterPreviewCamera.updateProjectionMatrix();
  if(characterPreviewMesh){characterPreviewScene.remove(characterPreviewMesh);characterPreviewMesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}});}
- const appearance={accessoryIds:[...document.querySelectorAll(".characterAccessory:checked")].map(x=>x.value),colors:{body:$("characterBodyColor").value,accessory:$("characterAccessoryColor").value,...Object.fromEntries([...document.querySelectorAll(".characterPartColor")].map(el=>[el.dataset.category,el.value]))},decal:{text:$("characterDecal").value.trim(),shape:$("characterDecalShape").value,pattern:$("characterDecalPattern").value,color:$("characterDecalColor").value,paths:characterDecalPaths}};
+ const appearance={accessoryIds:[...document.querySelectorAll(".characterAccessory:checked")].map(x=>x.value),colors:{body:$("characterBodyColor").value,accessory:$("characterAccessoryColor").value,...Object.fromEntries([...document.querySelectorAll(".characterPartColor")].map(el=>[el.dataset.category,el.value]))},decal:{text:$("characterDecal").value.trim(),shape:$("characterDecalShape").value,pattern:$("characterDecalPattern").value,target:$("characterDecalTarget").value,color:$("characterDecalColor").value,paths:characterDecalPaths}};
  characterPreviewMesh=makeBean(0xff9b4a,"",appearance);characterPreviewMesh.position.y=-.12;characterPreviewMesh.rotation.y=characterPreviewRotation;characterPreviewScene.add(characterPreviewMesh);characterPreviewRenderer.render(characterPreviewScene,characterPreviewCamera);
 }
 async function saveCharacterEditor(){
