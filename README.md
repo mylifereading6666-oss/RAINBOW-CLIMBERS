@@ -1,6 +1,10 @@
 # RAINBOW-CLIMBERS
 
-## Current release — v1.3.5
+## Current release — v1.3.6
+- 修正Supabase公開バージョンの正規表現検証。`1.3.6` を正しく認識し、更新画面が初期案内のままになる問題を修正。
+- 互換IDを `2026.12.12.8` に更新し、ゲームJavaScriptのキャッシュバスターを更新。
+
+## Previous release — v1.3.5
 - 更新案内・公開バージョン・AevOmikujiとの互換情報をSupabaseの `aev_app_updates` から取得。ブラウザーHTTPキャッシュを使わない `fetch(..., { cache: 'no-store' })` と再検証ヘッダーを使用。
 - Supabaseの更新タイトル・説明・公開バージョンを更新案内に表示。取得できない場合は古い情報を最新版として扱わず、確認エラーを表示。
 - AevOmikujiとRAINBOW CLIMBERSの互換性を同じSupabase更新フィードで照合。
