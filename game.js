@@ -216,7 +216,7 @@ async function initializeVersionSystem(){
   const aev=updates.find(row=>row.app_id==="aevomikuji");
   if(!own||!aev)throw new Error("Supabaseに公開中の更新情報がありません");
   window.RAINBOW_LATEST_VERSION=String(own.version||"");
-  if(!/^\\d+\\.\\d+\\.\\d+$/.test(window.RAINBOW_LATEST_VERSION))throw new Error("ゲームの公開バージョン形式が正しくありません");
+  if(!/^\d+\\.\d+\\.\d+$/.test(window.RAINBOW_LATEST_VERSION))throw new Error("ゲームの公開バージョン形式が正しくありません");
   if(own.version!==APP_VERSION){
    versionCheckOkay=false;
    $("versionMismatchText").textContent=(own.title||"ゲームの更新が必要です")+"。"+(own.message||"最新版が公開されています。");
