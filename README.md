@@ -1,3 +1,11 @@
+> Latest release: **v4.0.13** (2026-12-12) — race completion now waits for every racer in BOT and online matches.
+
+## Current release — v4.0.13（2026-12-12）
+- BOTマッチ・オンライン対戦の両方で、他の参加者が先にゴールしても自分のレースを途中終了しない。
+- ゴールしたプレイヤーは現在順位を表示して観戦状態へ移行し、全参加者のゴール・脱落後に最終順位を表示。
+- 脱落後に観戦を選んだ場合も、途中順位ではなく全員終了後の最終順位を表示。
+- AevOmikujiと共通バージョン`4.0.13`、互換ID`2026.12.12.21`へ同期。
+
 # RAINBOW-CLIMBERS
 
 > Latest release: **v4.0.12** (2026-12-12) — added direct links between both apps on compatibility notices.
