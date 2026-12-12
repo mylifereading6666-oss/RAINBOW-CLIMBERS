@@ -64,7 +64,58 @@ player.rotation.z=THREE.MathUtils.lerp(player.rotation.z,-ix*.16,.16);player.rot
 for(const h of hazards){h.mesh.position.x=h.baseX+Math.sin(performance.now()*.0018+h.phase)*1.8;h.mesh.rotation.x+=dt*2;if(player.position.distanceTo(h.mesh.position)<.95&&player.position.y<h.mesh.position.y+1){velocity.x+=(player.position.x<h.mesh.position.x?-1:1)*2.8;player.position.x=clamp(player.position.x+velocity.x*dt,-3.5,3.5);velocity.y=Math.max(velocity.y,2.4);notify("火球に接触！");}}
 }
 function eliminateBot(b){if(b.fallen||b.finished)return;b.fallen=true;b.stun=0;matchResults.push({name:b.name,progress:clamp(b.progress/12.5*100,0,99),player:false,fallen:true});}
-function updateBots(dt){const mult=activeDiff==="EASY"?.67:activeDiff==="NORMAL"?.88:1.04;for(const b of bots){if(b.finished||b.fallen)continue;b.stun=Math.max(0,b.stun-dt);if(b.stun>0){b.kvx=(b.kvx||0)*Math.max(0,1-dt*1.8);b.kvz=(b.kvz||0)*Math.max(0,1-dt*1.8);b.kvy=(b.kvy||0)-16*dt;b.mesh.position.x=clamp(b.mesh.position.x+(b.kvx||0)*dt,-5.5,5.5);b.mesh.position.z+=(b.kvz||0)*dt;b.mesh.position.y+=(b.kvy||0)*dt;}else{const wobble=Math.sin(performance.now()*.001+b.progress*2)*.5;const targetX=Math.sin((b.progress+1)*.7)*2.1+wobble*.3;b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,targetX,dt*(activeDiff==="HARD"?2.8:1.4));const step=b.baseSpeed*mult*dt;b.progress+=step;b.mesh.position.z=b.startZ-b.progress*7.2;b.mesh.position.y=1.1+Math.max(0,Math.sin(performance.now()*.006+b.progress*5))*.18;}if(b.mesh.position.y< -4.5||b.mesh.position.x< -5.2||b.mesh.position.x>5.2)eliminateBot(b);if(!b.fallen&&b.progress>12.5){b.finished=true;matchResults.push({name:b.name,progress:100,player:false});}}}
+function updateBots(dt){
+ const mult=activeDiff==="EASY"?.67:activeDiff==="NORMAL"?.88:1.04;
+ for(const b of bots){
+  if(b.finished||b.fallen)continue;
+  b.stun=Math.max(0,b.stun-dt);
+  const wasY=b.mesh.position.y;
+  if(b.stun>0){
+   b.kvx=(b.kvx||0)*Math.max(0,1-dt*1.8);
+   b.kvz=(b.kvz||0)*Math.max(0,1-dt*1.8);
+   b.kvy=(b.kvy||0)-19*dt;
+   b.mesh.position.x+=b.kvx*dt;
+   b.mesh.position.z+=b.kvz*dt;
+   b.mesh.position.y+=b.kvy*dt;
+  }else{
+   const wobble=Math.sin(performance.now()*.001+b.progress*2)*.5;
+   const targetX=Math.sin((b.progress+1)*.7)*2.1+wobble*.3;
+   b.mesh.position.x=THREE.MathUtils.lerp(b.mesh.position.x,targetX,dt*(activeDiff==="HARD"?2.8:1.4));
+   b.progress+=b.baseSpeed*mult*dt;
+   b.mesh.position.z=b.startZ-b.progress*7.2;
+   b.kvy=(b.kvy||0)-19*dt;
+   b.mesh.position.y+=b.kvy*dt;
+  }
+  let supported=false;
+  if((b.kvy||0)<=0){
+   for(const p of platforms){
+    const top=p.position.y+.5;
+    const withinX=Math.abs(b.mesh.position.x-p.userData.x)<p.userData.w/2-.48;
+    const withinZ=Math.abs(b.mesh.position.z-p.userData.z)<p.userData.d/2-.42;
+    if(withinX&&withinZ&&wasY>=top+.35&&b.mesh.position.y<=top+.55){
+     b.mesh.position.y=top+.48;
+     b.kvy=0;
+     supported=true;
+     break;
+    }
+   }
+  }
+  b.grounded=supported;
+  if(!supported&&b.mesh.position.y< -4.5){eliminateBot(b);continue;}
+  if(b.mesh.position.x< -5.2||b.mesh.position.x>5.2){eliminateBot(b);continue;}
+  for(const h of hazards){
+   if(b.stun<=0&&b.mesh.position.distanceTo(h.mesh.position)<.95&&b.mesh.position.y<h.mesh.position.y+1){
+    const dx=b.mesh.position.x-h.mesh.position.x,dz=b.mesh.position.z-h.mesh.position.z;
+    const len=Math.hypot(dx,dz)||1;
+    b.stun=.9;b.kvx=dx/len*7.5;b.kvz=dz/len*7.5;b.kvy=4.5;
+   }
+  }
+  if(b.progress>12.5&&b.mesh.position.y>0&&!b.fallen){
+   b.finished=true;
+   matchResults.push({name:b.name,progress:100,player:false});
+  }
+ }
+}
 function updateHUD(){const progress=clamp((playerStartZ-player.position.z)/88,0,1)*100;const ahead=bots.filter(b=>!b.fallen&&((b.finished?100:b.progress/12.5*100)>progress)).length;$("placeInfo").textContent="進行 "+Math.round(progress)+"% ・ "+(ahead+1)+"/"+matchSize+"位";}
 function currentPlayerProgress(){return clamp((playerStartZ-player.position.z)/88*100,0,99);}
 function collectRemainingResults(){bots.filter(b=>!matchResults.some(r=>r.name===b.name)).forEach(b=>matchResults.push({name:b.name,progress:b.finished?100:clamp(b.progress/12.5*100,0,99),player:false,fallen:b.fallen}));matchResults.sort((a,b)=>b.progress-a.progress);}
