@@ -3,8 +3,8 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION="4.0.3";
-const INTEGRATION_VERSION="2026.12.12.14";
+const APP_VERSION="4.0.4";
+const INTEGRATION_VERSION="2026.12.12.15";
 const UPDATE_FEED_URL='https://urlkupivhliwzdgdkygr.supabase.co/rest/v1/aev_app_updates';
 const UPDATE_FEED_API_KEY='sb_publishable_Hsa7Z6eelekaDsuCL1DAyQ_bDW3c-Bq';
 const UPDATE_FEED_ANON_TOKEN='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVybGt1cGl2aGxpd3pkZ2RreWdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNzM1MDgsImV4cCI6MjExMTk0OTUwOH0.q2OCGVGqkDsxZO3zQH52CQwcjPuQM80aliBCUgQ9EJk';
@@ -791,7 +791,7 @@ function initScene(){platforms=[];hazards=[];bots=[];remotePlayers=[];meteorEven
 lavaMesh=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0xff552c,emissive:0xb52212,emissiveIntensity:.85}));lavaMesh.rotation.x=-Math.PI/2;scene.add(lavaMesh);
 if(activeCourse==="lava"){
  lavaLevel=-6.2;climbElapsed=0;meteorEvents=[];meteorTimer=3.6;meteorSequence=0;onlineMeteorEvent=null;scene.background=new THREE.Color(0x24152f);scene.fog=new THREE.Fog(0x3a1b2d,34,105);lavaMesh.position.set(0,lavaLevel,-5);
- const climbPath=[{x:0,z:0},{x:6,z:0},{x:6,z:4},{x:2,z:4},{x:-2,z:4},{x:-6,z:4},{x:-6,z:0},{x:-6,z:-4},{x:-2,z:-4},{x:2,z:-4},{x:6,z:-4},{x:10,z:-4},{x:10,z:0}];const layoutRandom=onlineMatchId?seededRandom(hashSeed(onlineMatchId+"|lava-layout")):null,flipX=layoutRandom?layoutRandom()<.5:false,flipZ=layoutRandom?layoutRandom()<.5:false;for(let i=0;i<climbPath.length;i++){const point=climbPath[i],x=flipX?-point.x:point.x,z=flipZ?-point.z:point.z,y=i*2.35,w=i===0?8.5:3.6,d=i===0?7.5:3.6;const p=box(w,.72,d,i%2?0x5c78d5:0x7958b8,x,y-.36,z);p.userData={x,y,z,w,d};platforms.push(p);const edge=box(w+.12,.12,d+.12,0x9af3f2,x,y+.42,z);edge.material.emissive=new THREE.Color(0x2c9bba);edge.material.emissiveIntensity=.28;}
+ const climbPath=[{x:0,z:0},{x:6,z:0},{x:6,z:4},{x:2,z:4},{x:-2,z:4},{x:-6,z:4},{x:-6,z:0},{x:-6,z:-4},{x:-2,z:-4},{x:2,z:-4},{x:6,z:-4},{x:10,z:-4},{x:10,z:0}];const layoutRandom=onlineMatchId?seededRandom(hashSeed(onlineMatchId+"|lava-layout")):null,flipX=layoutRandom?layoutRandom()<.5:false,flipZ=layoutRandom?layoutRandom()<.5:false;const climbPlatformSize=3.6,climbPlatformGap=1.2,climbPathPlaced=[{x:0,z:0}];for(let i=1;i<climbPath.length;i++){const from=climbPath[i-1],to=climbPath[i],dx=to.x-from.x,dz=to.z-from.z,length=Math.hypot(dx,dz),step=i===1?(7.4/2+climbPlatformSize/2+climbPlatformGap):(climbPlatformSize+climbPlatformGap);climbPathPlaced.push({x:climbPathPlaced[i-1].x+dx/length*step,z:climbPathPlaced[i-1].z+dz/length*step});}for(let i=0;i<climbPathPlaced.length;i++){const point=climbPathPlaced[i],x=flipX?-point.x:point.x,z=flipZ?-point.z:point.z,y=i*2.35,w=i===0?7.4:climbPlatformSize,d=3.6;const p=box(w,.72,d,i%2?0x5c78d5:0x7958b8,x,y-.36,z);p.userData={x,y,z,w,d};platforms.push(p);const edge=box(w+.12,.12,d+.12,0x9af3f2,x,y+.42,z);edge.material.emissive=new THREE.Color(0x2c9bba);edge.material.emissiveIntensity=.28;}
  goal=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.22,10,32),new THREE.MeshStandardMaterial({color:0x8effdc,emissive:0x2affb7,emissiveIntensity:1.1}));ring.position.y=1.9;goal.add(ring);goal.position.set(platforms[12].userData.x,platforms[12].userData.y+1,platforms[12].userData.z);scene.add(goal);
 }else{
  lavaLevel=-5.1;lavaMesh.position.set(0,-5.1,-45);
