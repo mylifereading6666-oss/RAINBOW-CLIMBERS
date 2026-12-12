@@ -5,140 +5,20 @@ const STORE = "rainbow-climbers-save-v1";
 const ADMIN_SESSION_KEY = "aevomikuji.admin.session.v1";
 const PLAYER_SESSION_KEY = "aevomikuji.auth.session.v1";
 const GAME_API = "https://urlkupivhliwzdgdkygr.supabase.co/functions/v1/rainbow-climbers-api";
-let onlineRoomId = null, onlinePollTimer = null, onlineHeartbeatTimer = null, onlineRoomSnapshot = null;
-let onlineSessionToken = "", onlineSessionKind = "";
-
-const COLORS = [0xff8b38,0xff4e62,0x9b68ed,0x438cff,0xffdf45,0x58d66d,0x54ddeb];
-const NAMES = ["かきちゃん","りんごちゃん","ぶどうちゃん","ぶるべりちゃん","れもんちゃん","めろんちゃん","そーだちゃん"];
-const DIFFS = ["EASY","NORMAL","HARD"];
-const CATS = [
-  {id:"play",name:"プレイ",color:"#60A5FA",metric:"matches"},
-  {id:"wins",name:"勝利",color:"#FACC15",metric:"wins"},
-  {id:"survival",name:"生存・脱落",color:"#A78BFA",metric:"finishes"},
-  {id:"actions",name:"アクション",color:"#34D399",metric:"jumps"},
-  {id:"match",name:"難易度・マッチ",color:"#F87171",metric:"tenWins"}
-];
-const STEPS = [1,3,5,10,20,35,50,75,100,150];
-const TITLES = {
- play:["レースデビュー","走り続ける","常連ランナー","レース好き","走者の道","レースマスター","挑戦者","止まらない","レジェンドランナー","無限の挑戦"],
- wins:["初勝利","勝利を重ねて","勝ち星5","勝ち星10","勝利の常連","勝利の達人","王者への道","勝利の連続","チャンピオン","伝説の王者"],
- survival:["ゴール到達","完走3回","完走5回","完走10回","完走20回","完走35回","完走50回","完走75回","完走100回","不屈のランナー"],
- actions:["ジャンプ！","ジャンプ名人","跳躍5回","跳躍10回","跳躍20回","跳躍35回","跳躍50回","跳躍75回","跳躍100回","空中の達人"],
- match:["7人マッチ勝利","10人マッチ勝利","マッチ勝利3回","マッチ勝利5回","マッチ勝利10回","マッチ勝利20回","マッチ勝利35回","マッチ勝利50回","マッチ勝利75回","マッチ勝利100回"]
-};
-const DESCS = {
- play:["レースを1回プレイ","3回プレイ","5回プレイ","10回プレイ","20回プレイ","35回プレイ","50回プレイ","75回プレイ","100回プレイ","150回プレイ"],
- wins:STEPS.map(n=>n+"勝する"),
- survival:STEPS.map(n=>n+"回ゴールする"),
- actions:STEPS.map(n=>n+"回ジャンプする"),
- match:["7人マッチで勝利","10人マッチで勝利","3回勝利","5回勝利","10回勝利","20回勝利","35回勝利","50回勝利","75回勝利","100回勝利"]
-};
-function fresh(){const data={stats:{},tracked:{},unlocked:{},trophies:{}};for(const d of DIFFS){data.stats[d]={matches:0,wins:0,finishes:0,jumps:0,sevenWins:0,tenWins:0};data.tracked[d]=[];data.unlocked[d]=[];data.trophies[d]=[];}return data;}
-function load(){try{const raw=JSON.parse(localStorage.getItem(STORE)||"null");const base=fresh();if(!raw)return base;for(const d of DIFFS){base.stats[d]={...base.stats[d],...(raw.stats?.[d]||{})};base.tracked[d]=Array.isArray(raw.tracked?.[d])?raw.tracked[d].slice(0,3):[];base.unlocked[d]=Array.isArray(raw.unlocked?.[d])?raw.unlocked[d]:[];base.trophies[d]=Array.isArray(raw.trophies?.[d])?raw.trophies[d]:[];}return base;}catch{return fresh();}}
-let saveData=load();let startCountdownTimer=null;let verifiedAdmin=false;async function verifyAdminSession(){const token=localStorage.getItem(ADMIN_SESSION_KEY)||"";if(!token){verifiedAdmin=false;return false;}try{const res=await fetch(GAME_API,{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+token},body:JSON.stringify({action:"session-check"})});const data=await res.json();verifiedAdmin=!!res.ok&&data.role==="admin";if(!verifiedAdmin)localStorage.removeItem(ADMIN_SESSION_KEY);}catch{verifiedAdmin=false;localStorage.removeItem(ADMIN_SESSION_KEY);}return verifiedAdmin;}function persist(){localStorage.setItem(STORE,JSON.stringify(saveData));}
-function getOnlineSession(){
- const admin=localStorage.getItem(ADMIN_SESSION_KEY)||"";
- const player=localStorage.getItem(PLAYER_SESSION_KEY)||"";
- if(admin)return {token:admin,kind:"admin"};
- if(player)return {token:player,kind:"player"};
- return null;
-}
-async function gameApi(action,extra={}){
- if(!onlineSessionToken)throw new Error("AevOmikujiの匿名アカウントにログインしてください。");
- const res=await fetch(GAME_API,{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+onlineSessionToken},body:JSON.stringify({action,...extra})});
- let data={};try{data=await res.json();}catch{}
- if(!res.ok||data.error)throw new Error(data.error==="session_expired"?"ログイン期限が切れています。AevOmikujiで再ログインしてください。":(data.detail||data.error||"通信に失敗しました。"));
- return data;
-}
-function renderOnlineRoom(data){
- onlineRoomSnapshot=data;
- const room=data.room||{},players=data.players||[];
- $("onlineRoomCount").textContent=players.length+" / "+(room.capacity||matchSize);
- $("onlineRoster").innerHTML=players.map(p=>"<div>"+(p.slot+1)+". "+(p.is_bot?"🤖 ":"")+String(p.display_name||"プレイヤー").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+(p.is_admin?" ★":"")+"</div>").join("")||"参加者はいません";
- if(room.status==="waiting"){
-  const sec=Math.max(0,Math.ceil((new Date(room.waiting_until).getTime()-Date.now())/1000));
-  $("onlineStatus").textContent="対戦相手を検索中… 同じ難易度・人数のルームに参加します。";
-  $("onlineTimer").textContent="BOT補充まで："+sec+"秒";
-  $("onlineJoin").disabled=true;
- }else if(room.status==="running"){
-  $("onlineStatus").textContent="マッチ成立。3秒カウントダウンの準備ができました。";
-  $("onlineTimer").textContent="ルームID："+room.id;
-  $("onlineJoin").disabled=true;
- }else{
-  $("onlineStatus").textContent="ルーム状態："+room.status;
- }
-}
-async function pollOnlineRoom(){
- if(!onlineRoomId)return;
- try{
-  const data=await gameApi("room-poll",{room_id:onlineRoomId});
-  renderOnlineRoom(data);
-  if(data.room?.status==="running"){
-   stopOnlinePolling();
-   $("onlineStatus").textContent="マッチ成立。現在はルーム接続まで実装済みです。試合中の移動・ジャンプ同期は未実装のため、まだレースは開始しません。";
-  }
- }catch(e){
-  $("onlineStatus").textContent=e.message;
-  if(/not_in_room|session_expired/.test(e.message))stopOnlinePolling();
- }
-}
-function stopOnlinePolling(){
- if(onlinePollTimer!==null){clearInterval(onlinePollTimer);onlinePollTimer=null;}
- if(onlineHeartbeatTimer!==null){clearInterval(onlineHeartbeatTimer);onlineHeartbeatTimer=null;}
-}
-async function openOnlineLobby(){
- const session=getOnlineSession();
- showScreen("onlineLobby");
- $("onlineStatus").textContent="認証状態を確認しています…";
- $("onlineJoin").disabled=false;
- $("onlineRoomCount").textContent="0 / "+$("players").value;
- $("onlineRoster").textContent="まだルームに参加していません。";
- $("onlineTimer").textContent="";
- if(!session){
-  $("onlineStatus").textContent="AevOmikujiにログインしてから戻ってください。匿名ID・パスワードはこのゲームで新規作成しません。";
-  $("onlineJoin").disabled=true;
-  return;
- }
- onlineSessionToken=session.token;onlineSessionKind=session.kind;
- try{
-  const stats=await gameApi("public-stats");
-  $("onlineCount").textContent="オンライン："+(stats.online_count??"—")+"人";
-  await gameApi("presence-heartbeat");
-  onlineHeartbeatTimer=setInterval(()=>gameApi("presence-heartbeat").catch(()=>{}),30000);
-  $("onlineStatus").textContent=(session.kind==="admin"?"管理者":"プレイヤー")+"として接続しました。参加人数と難易度を確認して参加してください。";
- }catch(e){
-  $("onlineStatus").textContent=e.message;
-  $("onlineJoin").disabled=true;
- }
-}
-async function joinOnlineRoom(){
- if(onlineRoomId)return;
- matchSize=Number($("players").value);activeDiff=$("difficulty").value;
- $("onlineJoin").disabled=true;
- $("onlineStatus").textContent="マッチング中…";
- try{
-  const data=await gameApi("room-join",{difficulty:activeDiff,capacity:matchSize,display_name:"プレイヤー"});
-  onlineRoomId=data.room?.id||null;
-  if(!onlineRoomId)throw new Error("ルームIDを受信できませんでした。");
-  renderOnlineRoom(data);
-  onlinePollTimer=setInterval(pollOnlineRoom,1500);
-  await pollOnlineRoom();
- }catch(e){
-  $("onlineStatus").textContent=e.message;
-  $("onlineJoin").disabled=false;
- }
-}
-async function leaveOnlineRoom(){
- stopOnlinePolling();
- if(onlineRoomId){try{await gameApi("room-leave",{room_id:onlineRoomId});}catch{}}
- onlineRoomId=null;onlineRoomSnapshot=null;
- $("onlineRoomCount").textContent="0 / "+$("players").value;
- $("onlineRoster").textContent="まだルームに参加していません。";
- $("onlineTimer").textContent="";
- $("onlineJoin").disabled=false;
- $("onlineStatus").textContent="ルームから退出しました。";
-}
-
+let onlineMatchId=null,onlinePollTimer=null,onlineHeartbeatTimer=null,onlineMatchSnapshot=null;
+let onlineSessionToken="",onlineSessionKind="";
+function getOnlineSession(){const admin=localStorage.getItem(ADMIN_SESSION_KEY)||"",player=localStorage.getItem(PLAYER_SESSION_KEY)||"";if(admin)return{token:admin,kind:"admin"};if(player)return{token:player,kind:"player"};return null;}
+async function gameApi(action,extra={}){if(!onlineSessionToken)throw new Error("AevOmikujiのアカウントにログインしてください。");const res=await fetch(GAME_API,{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+onlineSessionToken},body:JSON.stringify({action,...extra})});let data={};try{data=await res.json();}catch{}if(!res.ok||data.error)throw new Error(data.error==="session_expired"?"ログイン期限が切れています。AevOmikujiで再ログインしてください。":(data.detail||data.error||"通信に失敗しました。"));return data;}
+function selectedOnlineDifficulty(){return $("difficulty").value||"NORMAL";}
+function renderDifficultyCounts(counts={}){const host=$("difficultyOnlineCounts");if(host)host.innerHTML=DIFFS.map(d=>'<div class="online-difficulty-row"><b>'+d+'</b><strong>'+Number(counts[d]||0)+'人</strong></div>').join("");const total=DIFFS.reduce((s,d)=>s+Number(counts[d]||0),0);$("onlineCount").textContent="オンライン："+total+"人（EASY "+Number(counts.EASY||0)+"／NORMAL "+Number(counts.NORMAL||0)+"／HARD "+Number(counts.HARD||0)+"）";}
+async function refreshDifficultyCounts(){const stats=await gameApi("public-stats");renderDifficultyCounts(stats.difficulty_counts||{});return stats.difficulty_counts||{};}
+async function sendPresence(){if(onlineSessionToken)await gameApi("presence-heartbeat",{difficulty:selectedOnlineDifficulty()});}
+function renderMatchmaking(data){onlineMatchSnapshot=data;const match=data.match||{},players=data.players||[];$("onlineRoomCount").textContent=players.length+" / "+(match.capacity||matchSize);$("onlineRoster").innerHTML=players.map(p=>"<div>"+(Number(p.slot)+1)+". "+(p.is_bot?"🤖 ":"")+String(p.display_name||"プレイヤー").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+(p.is_admin?" ★":"")+"</div>").join("")||"参加者を検索しています…";if(match.status==="waiting"){const sec=Math.max(0,Math.ceil((new Date(match.waiting_until).getTime()-Date.now())/1000));$("onlineStatus").textContent="同じ難易度のプレイヤーを自動検索中…";$("onlineTimer").textContent="BOT補充まで："+sec+"秒";$("onlineJoin").disabled=true;}else if(match.status==="countdown"){const sec=Math.max(0,Math.ceil((new Date(match.countdown_until).getTime()-Date.now())/1000));$("onlineStatus").textContent="マッチ成立！試合開始まで";$("onlineTimer").textContent=sec+"秒";$("onlineJoin").disabled=true;}else if(match.status==="running"){$("onlineStatus").textContent="マッチング完了。試合参加者を確認しました。";$("onlineTimer").textContent="参加者："+players.length+"人";$("onlineJoin").disabled=true;}}
+async function pollOnlineMatch(){if(!onlineMatchId)return;try{const data=await gameApi("matchmaking-poll",{match_id:onlineMatchId});renderMatchmaking(data);if(data.match?.status==="running"){stopOnlinePolling();$("onlineStatus").textContent="マッチングが成立しました。ただし、試合中のキャラクター・位置・ジャンプ同期は未実装のため、オンラインレースはまだ開始できません。";}}catch(e){$("onlineStatus").textContent=e.message;if(/not_in_match|session_expired/.test(e.message))stopOnlinePolling();}}
+function stopOnlinePolling(){if(onlinePollTimer!==null){clearInterval(onlinePollTimer);onlinePollTimer=null;}if(onlineHeartbeatTimer!==null){clearInterval(onlineHeartbeatTimer);onlineHeartbeatTimer=null;}}
+async function openOnlineLobby(){const session=getOnlineSession();showScreen("onlineLobby");$("onlineStatus").textContent="AevOmikujiアカウントを確認しています…";$("onlineJoin").disabled=false;$("onlineRoomCount").textContent="0 / "+$("players").value;$("onlineRoster").textContent="マッチング待機者はいません。";$("onlineTimer").textContent="";const host=$("difficultyOnlineCounts");if(host)host.innerHTML='<div class="small">人数を取得しています…</div>';if(!session){$("onlineStatus").textContent="AevOmikujiにログインしてから戻ってください。ゲーム専用アカウントは作成しません。";$("onlineJoin").disabled=true;return;}onlineSessionToken=session.token;onlineSessionKind=session.kind;try{const checked=await gameApi("session-check");if(!checked.ok)throw new Error("ログイン状態を確認できません。");await refreshDifficultyCounts();await sendPresence();onlineHeartbeatTimer=setInterval(async()=>{try{await sendPresence();await refreshDifficultyCounts();}catch(e){$("onlineStatus").textContent=e.message;}},20000);$("onlineStatus").textContent=(checked.role==="admin"?"管理者":"プレイヤー")+"として接続しました。難易度別の人数を確認して参加してください。";}catch(e){$("onlineStatus").textContent=e.message;$("onlineJoin").disabled=true;}}
+async function joinOnlineMatch(){if(onlineMatchId)return;matchSize=Number($("players").value);activeDiff=selectedOnlineDifficulty();$("onlineJoin").disabled=true;$("onlineStatus").textContent="自動マッチメイキングに参加しています…";try{await sendPresence();const data=await gameApi("matchmaking-join",{difficulty:activeDiff,capacity:matchSize});onlineMatchId=data.match?.id||null;if(!onlineMatchId)throw new Error("マッチング情報を受信できませんでした。");renderMatchmaking(data);onlinePollTimer=setInterval(pollOnlineMatch,1000);await pollOnlineMatch();}catch(e){$("onlineStatus").textContent=e.message;$("onlineJoin").disabled=false;}}
+async function leaveOnlineMatch(){stopOnlinePolling();if(onlineMatchId){try{await gameApi("matchmaking-leave",{match_id:onlineMatchId});}catch{}}onlineMatchId=null;onlineMatchSnapshot=null;$("onlineRoomCount").textContent="0 / "+$("players").value;$("onlineRoster").textContent="マッチングに参加していません。";$("onlineTimer").textContent="";$("onlineJoin").disabled=false;$("onlineStatus").textContent="マッチングを退出しました。";}
 function achievementDefs(){const out=[];for(const c of CATS){for(let i=0;i<10;i++){let target=STEPS[i],metric=c.metric;if(c.id==="match"){metric=i===0?"sevenWins":i===1?"tenWins":"wins";target=i<2?1:STEPS[i];}out.push({id:c.id+"-"+i,cat:c.id,title:TITLES[c.id][i],desc:DESCS[c.id][i],metric,target});}}return out;}
 const ACH=achievementDefs();
 let activeDiff="NORMAL",matchSize=7,scene,camera,renderer,clock,player,bots=[],platforms=[],hazards=[],goal,animFrame=0,playing=false,ended=false,playerStartZ=-1.8,playerContactCooldown=0;
@@ -261,7 +141,7 @@ function animate(){if(!playing)return;animFrame=requestAnimationFrame(animate);c
 function setupControls(){window.addEventListener("keydown",e=>{keys[e.code]=true;if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();if(e.code==="Space")jumpQueued=true;});window.addEventListener("keyup",e=>keys[e.code]=false);$("jump").addEventListener("pointerdown",e=>{e.preventDefault();jumpQueued=true;});const pad=$("pad"),stick=$("stick");function setPad(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=(e.clientX-cx)/(r.width*.38),y=(e.clientY-cy)/(r.height*.38);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}padInput={x,y};stick.style.transform="translate("+x*30+"px,"+y*30+"px)";}pad.addEventListener("pointerdown",e=>{padActive=true;pad.setPointerCapture(e.pointerId);setPad(e);});pad.addEventListener("pointermove",e=>{if(padActive)setPad(e);});const reset=()=>{padActive=false;padInput={x:0,y:0};stick.style.transform="";};pad.addEventListener("pointerup",reset);pad.addEventListener("pointercancel",reset);}
 function home(){if(startCountdownTimer!==null){clearInterval(startCountdownTimer);startCountdownTimer=null;}$("startCountdown").classList.add("hidden");playing=false;ended=true;cancelAnimationFrame(animFrame);showScreen("home");}
 $("onlineBtn").addEventListener("click",openOnlineLobby);
-$("onlineBack").addEventListener("click",async()=>{await leaveOnlineRoom();stopOnlinePolling();showScreen("home");});
-$("onlineJoin").addEventListener("click",joinOnlineRoom);
-$("onlineLeave").addEventListener("click",leaveOnlineRoom);
+$("onlineBack").addEventListener("click",async()=>{await leaveOnlineMatch();stopOnlinePolling();showScreen("home");});
+$("onlineJoin").addEventListener("click",joinOnlineMatch);
+$("onlineLeave").addEventListener("click",leaveOnlineMatch);
 $("start").addEventListener("click",startGame);$("achievementsBtn").addEventListener("click",()=>{renderAchievements();showScreen("achievements");});$("backHome").addEventListener("click",()=>showScreen("home"));$("howBtn").addEventListener("click",()=>showScreen("how"));$("howBack").addEventListener("click",()=>showScreen("home"));$("achDifficulty").addEventListener("change",renderAchievements);$("achCategory").addEventListener("change",renderAchievements);$("achievementList").addEventListener("click",e=>{const b=e.target.closest("[data-track]");if(b)toggleTrack(b.dataset.track);});$("quit").addEventListener("click",()=>{if(confirm("レースを終了しますか？今回の順位を確定します。")){finishPlayer(false);}});$("watch").addEventListener("click",beginSpectating);$("eliminationAgain").addEventListener("click",finishAtElimination);$("eliminationHome").addEventListener("click",()=>{finishAtElimination();});$("again").addEventListener("click",startGame);$("resultHome").addEventListener("click",home);setupControls();renderTracked();
