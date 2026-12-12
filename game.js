@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
 // 最新版はSupabaseのrainbow-climbers行から取得する。
-const APP_VERSION="4.0.26";
+const APP_VERSION="4.0.27";
 const DIFFS = ["EASY","NORMAL","HARD"];
 const STEPS = [1,5,10,25,50,100,250,500,750,1000];
 const CATS = [
@@ -193,7 +193,10 @@ async function importGameBackup(file){
 const UPDATE_FEED_URL="https://urlkupivhliwzdgdkygr.supabase.co/rest/v1/aev_app_updates";
 const UPDATE_FEED_API_KEY="sb_publishable_Hsa7Z6eelekaDsuCL1DAyQ_bDW3c-Bq";
 const UPDATE_FEED_ANON_TOKEN="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVybGt1cGl2aGxpd3pkZ2RreWdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNzM1MDgsImV4cCI6MjExMTk0OTUwOH0.q2OCGVqGkDsxZO3zQH52CQwcjPuQM80aliBCUgQ9EJk";
-async function initializeVersionSystem(){
+let gameVersionCheckBusy=false,gameVersionCheckPending=false,gameVersionRealtimeClient=null,gameVersionRealtimeChannel=null;
+async function initializeVersionSystem({silent=false}={}){
+ if(gameVersionCheckBusy){gameVersionCheckPending=true;return;}
+ gameVersionCheckBusy=true;
  const current=$("appVersion");if(current)current.textContent="この端末の現在のバージョン：v"+APP_VERSION;
  const status=$("saveStatus");if(status)status.textContent=saveData.savedAt?"最終保存："+new Date(saveData.savedAt).toLocaleString("ja-JP"):"まだ保存されていません";
  try{
@@ -207,14 +210,35 @@ async function initializeVersionSystem(){
   if(latest!==APP_VERSION){
    $("versionMismatchText").textContent="この端末で読み込まれているバージョン：v"+APP_VERSION;
    $("versionLatest").textContent="Supabaseに登録された最新バージョン：v"+latest;
+   const notice=$("versionUpdateNotice");if(notice)notice.textContent=(remote.title?remote.title+" — ":"")+(remote.message||"最新版が公開されています。");
    window.RAINBOW_LATEST_VERSION=latest;
-   showScreen("versionMismatch");
-  }else if(current)current.textContent="最新バージョン：v"+APP_VERSION;
+   if(!$("versionMismatch").classList.contains("active"))showScreen("versionMismatch");
+  }else{
+   if(current)current.textContent="最新バージョン：v"+APP_VERSION;
+   if($("versionMismatch").classList.contains("active"))showScreen("home");
+  }
  }catch(error){
   if(current)current.textContent="バージョン確認不可（この端末：v"+APP_VERSION+"）";
   const latest=$("versionLatest");if(latest)latest.textContent="Supabase公開最新版：取得できませんでした";
-  console.warn(error);
+  if(!silent)console.warn(error);
+ }finally{
+  gameVersionCheckBusy=false;
+  if(gameVersionCheckPending){gameVersionCheckPending=false;queueMicrotask(()=>initializeVersionSystem({silent:true}));}
  }
+}
+function startGameVersionRealtime(){
+ if(window.supabase?.createClient)try{
+  gameVersionRealtimeClient=window.supabase.createClient("https://urlkupivhliwzdgdkygr.supabase.co",UPDATE_FEED_API_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  gameVersionRealtimeChannel=gameVersionRealtimeClient.channel("app-version-updates",{config:{private:false}});
+  gameVersionRealtimeChannel.on("broadcast",{event:"version-changed"},message=>{
+   const update=message?.payload||message||{};
+   if(update.app_id==="rainbow-climbers")initializeVersionSystem({silent:true});
+  }).subscribe(channelStatus=>{if(channelStatus==="SUBSCRIBED")initializeVersionSystem({silent:true});});
+ }catch(error){console.warn("RAINBOW CLIMBERS version Realtime setup failed:",error);}
+ const refresh=()=>initializeVersionSystem({silent:true});
+ window.addEventListener("online",refresh);window.addEventListener("focus",refresh);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refresh();});
+ window.setInterval(refresh,300000);
 }
 async function saveAndReload(mode){
  const ok=persist();
@@ -1026,4 +1050,4 @@ $("onlineLeave").addEventListener("click",leaveOnlineMatch);
 $("characterEditorBtn").addEventListener("click",()=>{showScreen("characterEditor");loadCharacterEditor();});$("characterBack").addEventListener("click",()=>showScreen("home"));$("characterSave").addEventListener("click",saveCharacterEditor);$("characterDelete").addEventListener("click",deleteCharacterEditor);$("botBtn").addEventListener("click",()=>{showScreen("botLobby");loadCharacterChoices();});$("botBack").addEventListener("click",()=>showScreen("home"));$("botStart").addEventListener("click",()=>startGame(false));$("achievementsBtn").addEventListener("click",async()=>{await ensureAdminAchievementMode();renderAchievements();showScreen("achievements");});$("backHome").addEventListener("click",()=>showScreen("home"));$("howBtn").addEventListener("click",()=>showScreen("how"));$("howBack").addEventListener("click",()=>showScreen("home"));$("achDifficulty").addEventListener("change",renderAchievements);$("achCategory").addEventListener("change",renderAchievements);$("achievementList").addEventListener("click",e=>{const b=e.target.closest("[data-track]");if(b)toggleTrack(b.dataset.track);});$("quit").addEventListener("click",async()=>{if(onlineMatchId){if(!confirm("オンライン対戦を終了してロビーに戻りますか？"))return;await leaveOnlineMatch();playing=false;ended=true;cancelAnimationFrame(animFrame);showScreen("onlineLobby");return;}if(confirm("レースを終了しますか？今回の順位を確定します。")){finishPlayer(false);}});$("watch").addEventListener("click",beginSpectating);$("eliminationAgain").addEventListener("click",finishAtElimination);$("eliminationHome").addEventListener("click",async()=>{await finishAtElimination();home();});$("again").addEventListener("click",async()=>{if(activeMatchIsOnline){await leaveOnlineMatch();showScreen("onlineLobby");}else showScreen("botLobby");});$("resultHome").addEventListener("click",home);setupControls();renderTracked();
 $("backupExportBtn").addEventListener("click",exportGameBackup);$("backupImportBtn").addEventListener("click",()=>$("backupFile").click());$("backupFile").addEventListener("change",e=>importGameBackup(e.target.files?.[0]));
 $("saveGameBtn").addEventListener("click",()=>{const ok=persist();$("saveStatus").textContent=ok?"保存完了："+new Date(saveData.savedAt).toLocaleString("ja-JP"):"保存に失敗しました。端末の空き容量・ブラウザー設定を確認してください。";});
-ensureAdminAchievementMode();refreshLoginStatus();refreshLoginStatus();initializeVersionSystem();
+ensureAdminAchievementMode();refreshLoginStatus();refreshLoginStatus();startGameVersionRealtime();initializeVersionSystem();
