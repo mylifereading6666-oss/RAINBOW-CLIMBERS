@@ -25,6 +25,7 @@ async function leaveOnlineMatch(){stopOnlinePolling();if(onlineMatchId){try{awai
 const GAME_SUPPORT_TICKETS_KEY="rainbow-climbers-support-tickets-v1";
 function supportEsc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function openGameSupport(){
+ const session=getOnlineSession();if(session){onlineSessionToken=session.token;onlineSessionKind=session.kind;try{await gameApi("session-check");}catch{onlineSessionToken="";onlineSessionKind="";}}
  showScreen("gameSupport");
  $("gameSupportAdmin").classList.toggle("hidden",onlineSessionKind!=="admin");
  $("gameSupportStatus").textContent="問い合わせを読み込んでいます…";
