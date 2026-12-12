@@ -43,7 +43,7 @@ assert.ok(game.includes("function cameraRelativeMove(ix,iz)"), "movement input m
 assert.ok(game.includes("camera.getWorldDirection(forward)"), "movement direction must follow the live camera orientation");
 assert.ok(game.includes("const move=cameraRelativeMove(ix,iz)") || game.includes("const move= cameraRelativeMove(ix,iz)"), "both courses must use camera-relative movement");
 assert.ok(game.includes("function faceDirection(mesh,dx,dz,dt)"), "characters must face their movement direction");
-assert.ok(game.includes("faceDirection(player,ix,iz,dt)"), "player facing must update in both courses");
+assert.ok(game.includes("faceDirection(player,move.x,move.z,dt)"), "player facing must update in both courses");
 assert.ok(game.includes("if(b.mesh){b.mesh.visible=false;if(scene)scene.remove(b.mesh);}"), "fallen BOT meshes must be removed from the scene");
 assert.ok(game.includes("p.userData.w/2-.12") && game.includes("p.userData.d/2-.12"), "player and BOT landing hitboxes must cover more of each platform");
 assert.ok(game.includes("function resolveBotCollisions(dt){"), "BOT-to-BOT collision handler must exist");
