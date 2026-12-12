@@ -6,6 +6,9 @@
 - API URL: `https://urlkupivhliwzdgdkygr.supabase.co/functions/v1/rainbow-climbers-api`
 
 ## 反映済み
+- [x] 管理者ログインでのキャラクター作成・保存・選択・削除
+- [x] 管理者キャラクターと一般プレイヤーキャラクターの保存先分離
+- [x] 管理者キャラクターのオンライン対戦外見同期
 - [x] AevOmikuji既存セッションの検証
 - [x] 管理者権限のサーバー側検証
 - [x] ゲーム専用ニックネームの取得・保存・変更API
@@ -22,6 +25,7 @@
 - [x] 再接続時の脱落・ゴール済み状態の復元
 
 ## テーブル
+- `aev_omikuji_admin_characters`：管理者専用の保存キャラクター（RLS有効、anon/authenticatedからの直接アクセス拒否、service_roleのみ）
 - `rainbow_climbers_presence`：ゲーム専用オンライン状態・難易度
 - `rainbow_climbers_matches`：マッチ状態
 - `rainbow_climbers_match_players`：参加者、表示名、トロフィー、同期状態
