@@ -1,8 +1,13 @@
 # RAINBOW-CLIMBERS
 
-> Latest release: **v4.0.23** (2026-12-12) — fixed numeric version validation for Supabase's published game version.
+> Latest release: **v4.0.24** (2026-12-12) — fixed character accessory rarity and category filtering.
 
-## Current release — v4.0.23（2026-12-12）
+## Current release — v4.0.24（2026-12-12）
+- キャラクター作成画面のアクセサリー一覧で、カテゴリー（種類）・レアリティ・検索条件を組み合わせた絞り込みが正しく表示へ反映されるよう修正。
+- 一覧項目に `display:flex` が指定されていることでHTMLの `hidden` 属性がCSSに上書きされていた問題を修正。非表示対象には `display:none!important` を適用。
+- リリース検査に、絞り込み対象を確実に非表示にするCSSルールの回帰チェックを追加。
+
+## Previous release — v4.0.23（2026-12-12）
 - Supabaseから取得した `rainbow-climbers` の公開バージョンを検証する正規表現を修正。バックスラッシュが二重になっていたため、正しい数値バージョン（例：4.0.23）まで「バージョン確認不可」になる不具合を修正しました。
 - リリース検査に、バージョン検証正規表現が正しいことを確認する回帰テストを追加。
 - RAINBOW CLIMBERS自身のSupabase公開行だけを確認する独立バージョン管理を継続。AevOmikujiの更新状態ではゲームをブロックしません。
