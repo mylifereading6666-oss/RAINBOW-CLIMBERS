@@ -3,7 +3,7 @@ import * as THREE from "three";
 const $ = id => document.getElementById(id);
 const STORE = "rainbow-climbers-save-v1";
 
-const APP_VERSION="1.2.18";
+const APP_VERSION="1.3.0";
 window.RAINBOW_COMPATIBILITY_ALLOWED=false;
 document.addEventListener("click",event=>{if(window.RAINBOW_COMPATIBILITY_ALLOWED)return;const target=event.target instanceof Element?event.target.closest("button,a") : null;if(!target)return;if(target.id==="clearCacheReload"||target.id==="freshReload")return;event.preventDefault();event.stopImmediatePropagation();},true);
 const DIFFS = ["EASY","NORMAL","HARD"];
@@ -263,23 +263,124 @@ async function loadActiveCharacterAppearance(){
  try{const [catalog,characters]=await Promise.all([playerAuthRequest({action:"accessory-catalog"}),playerAuthRequest({action:"character-list"})]);accessoryCatalogCache=catalog.accessories||[];const active=(characters.characters||[]).find(x=>x.is_selected)||(characters.characters||[])[0];selectedCharacterId=active?.id||"";selectedCharacterAppearance=active?.appearance||null;}catch(e){console.warn("Custom character load failed:",e);}
 }
 async function loadCharacterEditor(){
- const status=$("characterStatus"),choices=$("characterAccessoryChoices"),select=$("characterSelect");status.textContent="所持品とキャラクターを読み込んでいます…";
+ const status=$("characterStatus"),choices=$("characterAccessoryChoices"),select=$("characterSelect");
+ status.textContent="所持品とキャラクターを読み込んでいます…";
  try{
-  const [catalog,inventory,characters]=await Promise.all([playerAuthRequest({action:"accessory-catalog"}),playerAuthRequest({action:"accessory-inventory"}),playerAuthRequest({action:"character-list"})]);
-  accessoryCatalogCache=catalog.accessories||[];
-  const owned=new Set((inventory.inventory||[]).map(x=>x.accessory_id)),available=accessoryCatalogCache.filter(x=>owned.has(x.accessory_id));
+  const [catalog,inventory,characters]=await Promise.all([
+   playerAuthRequest({action:"accessory-catalog"}),
+   playerAuthRequest({action:"accessory-inventory"}),
+   playerAuthRequest({action:"character-list"})
+  ]);
+  accessoryCatalogCache=Array.isArray(catalog.accessories)?catalog.accessories:[];
+  const owned=new Set((inventory.inventory||[]).map(x=>x.accessory_id));
+  const available=accessoryCatalogCache.filter(x=>owned.has(x.accessory_id));
   const categoryNames={hat:"帽子",horns:"角",ears:"耳",clothes:"服",shoes:"靴",hair:"髪",back:"背中",tail:"尻尾",face:"顔",neck:"首元"};
-  const categories=[...new Set(available.map(x=>x.category))];
-  $("characterColorChoices").innerHTML=categories.map(cat=>'<label class="field">'+(categoryNames[cat]||cat)+'の色<input type="color" class="characterPartColor" data-category="'+cat+'" value="#f4e27a"></label>').join("");
   const rarityNames={normal:"ノーマル",rare:"レア",super_rare:"スーパーレア",epic:"エピック",legendary:"レジェンダリー"};
-  choices.innerHTML=available.length?available.map(x=>'<label class="character-accessory-option"><input type="checkbox" class="characterAccessory" data-category="'+x.category+'" value="'+x.accessory_id+'"><span>'+x.display_name+' <small>('+rarityNames[x.rarity]+')</small></span></label>').join(""):'<p class="small">所持アクセサリーがありません。AevOmikujiでおみくじを引いて集めてください。</p>';
-  select.innerHTML='<option value="">新しいキャラクターを作成</option>'+(characters.characters||[]).map(x=>'<option value="'+x.id+'">'+x.character_name+(x.is_selected?'（使用中）':'')+'</option>').join("");
-  select.onchange=()=>{const item=(characters.characters||[]).find(x=>x.id===select.value);selectedCharacterId=item?.id||"";selectedCharacterAppearance=item?.appearance||null;const a=item?.appearance||{};$("characterName").value=item?.character_name||"";$("characterBodyColor").value=a.colors?.body||"#ff9b4a";$("characterAccessoryColor").value=a.colors?.accessory||"#f4e27a";document.querySelectorAll(".characterPartColor").forEach(el=>el.value=a.colors?.[el.dataset.category]||a.colors?.accessory||"#f4e27a");$("characterDecal").value=a.decal?.text||"";$("characterDecalShape").value=a.decal?.shape||"star";$("characterDecalPattern").value=a.decal?.pattern||"none";$("characterDecalTarget").value=a.decal?.target||"both";$("characterDecalColor").value=a.decal?.color||"#ffffff";characterDecalPaths=Array.isArray(a.decal?.paths)?a.decal.paths:[];document.querySelectorAll(".characterAccessory").forEach(el=>el.checked=(a.accessoryIds||[]).includes(el.value));$("characterDelete").disabled=!item;renderDecalCanvas();renderCharacterPreview();};
-  document.querySelectorAll(".characterAccessory").forEach(el=>el.addEventListener("change",()=>{if(el.checked)document.querySelectorAll('.characterAccessory[data-category="'+el.dataset.category+'"]').forEach(other=>{if(other!==el)other.checked=false;});renderCharacterPreview();}));
-  document.querySelectorAll("#characterEditor input,#characterEditor select").forEach(el=>el.addEventListener("input",renderCharacterPreview));
-  if(characters.characters?.length){const active=characters.characters.find(x=>x.is_selected)||characters.characters[0];select.value=active.id;select.onchange();}else{$("characterDelete").disabled=true;selectedCharacterId="";characterDecalPaths=[];renderDecalCanvas();renderCharacterPreview();}
-  setupDecalDrawing();status.textContent="所持アクセサリー "+available.length+"種類 ／ キャラクター "+(characters.characters||[]).length+"/10体。各カテゴリー1点ずつ装備できます。";
- }catch(e){status.textContent=e.message;}
+  const categories=[...new Set(available.map(x=>x.category))];
+  const colorHost=$("characterColorChoices");
+  colorHost.replaceChildren();
+  for(const category of categories){
+   const first=available.find(x=>x.category===category);
+   const label=document.createElement("label");
+   label.className="field";
+   label.append(document.createTextNode((categoryNames[category]||category)+"の色"));
+   const input=document.createElement("input");
+   input.type="color";input.className="characterPartColor";input.dataset.category=category;
+   input.value=/^#[0-9a-fA-F]{6}$/.test(first?.default_color||"")?first.default_color:"#f4e27a";
+   label.append(input);colorHost.append(label);
+  }
+  choices.replaceChildren();
+  if(available.length){
+   for(const item of available){
+    const label=document.createElement("label");
+    label.className="character-accessory-option";
+    label.dataset.category=item.category;
+    label.dataset.search=(String(item.display_name||"")+" "+String(item.accessory_id||"")).toLocaleLowerCase();
+    const checkbox=document.createElement("input");
+    checkbox.type="checkbox";checkbox.className="characterAccessory";
+    checkbox.dataset.category=item.category;checkbox.value=item.accessory_id;
+    const name=document.createElement("span");
+    name.append(document.createTextNode(String(item.display_name||item.accessory_id)+" "));
+    const rarity=document.createElement("small");
+    rarity.textContent="("+(rarityNames[item.rarity]||"レアリティ不明")+")";
+    name.append(rarity);label.append(checkbox,name);choices.append(label);
+   }
+  }else{
+   const empty=document.createElement("p");empty.className="small";
+   empty.textContent="所持アクセサリーがありません。AevOmikujiでおみくじ・クエストに挑戦して集めてください。";
+   choices.append(empty);
+  }
+  const categoryFilter=$("characterAccessoryCategory");
+  categoryFilter.replaceChildren(new Option("すべてのカテゴリー","all"));
+  for(const category of categories)categoryFilter.add(new Option(categoryNames[category]||category,category));
+  const search=$("characterAccessorySearch");search.value="";categoryFilter.value="all";
+  const applyFilters=()=>{
+   const query=search.value.trim().toLocaleLowerCase(),category=categoryFilter.value;
+   let visible=0;
+   choices.querySelectorAll(".character-accessory-option").forEach(label=>{
+    const show=(category==="all"||label.dataset.category===category)&&(!query||label.dataset.search.includes(query));
+    label.hidden=!show;if(show)visible++;
+   });
+   let empty=choices.querySelector(".accessory-filter-empty");
+   if(!empty){empty=document.createElement("p");empty.className="small accessory-filter-empty";choices.append(empty);}
+   empty.hidden=visible>0||available.length===0;
+   empty.textContent="条件に一致するアクセサリーがありません。";
+  };
+  search.oninput=applyFilters;categoryFilter.onchange=applyFilters;applyFilters();
+
+  const savedCharacters=characters.characters||[];
+  select.replaceChildren(new Option("新しいキャラクターを作成",""));
+  for(const character of savedCharacters){
+   select.add(new Option(String(character.character_name||"マイキャラクター")+(character.is_selected?"（使用中）":""),character.id));
+  }
+  const defaultPartColor=category=>available.find(x=>x.category===category)?.default_color||"#f4e27a";
+  select.onchange=()=>{
+   const item=savedCharacters.find(x=>x.id===select.value);
+   selectedCharacterId=item?.id||"";
+   selectedCharacterAppearance=item?.appearance||null;
+   const appearance=item?.appearance||{},colors=appearance.colors||{};
+   $("characterName").value=item?.character_name||"";
+   $("characterBodyColor").value=colors.body||"#ff9b4a";
+   $("characterAccessoryColor").value=colors.accessory||"#f4e27a";
+   $("characterAccentColor").value=colors.accent||"#ffffff";
+   document.querySelectorAll(".characterPartColor").forEach(el=>{
+    el.value=colors[el.dataset.category]||colors.accessory||defaultPartColor(el.dataset.category);
+   });
+   $("characterDecal").value=appearance.decal?.text||"";
+   $("characterDecalShape").value=appearance.decal?.shape||"star";
+   $("characterDecalPattern").value=appearance.decal?.pattern||"none";
+   $("characterDecalTarget").value=appearance.decal?.target||"both";
+   $("characterDecalColor").value=appearance.decal?.color||"#ffffff";
+   characterDecalPaths=Array.isArray(appearance.decal?.paths)?appearance.decal.paths:[];
+   document.querySelectorAll(".characterAccessory").forEach(el=>el.checked=(appearance.accessoryIds||[]).includes(el.value));
+   $("characterDelete").disabled=!item;
+   renderDecalCanvas();renderCharacterPreview();
+  };
+  document.querySelectorAll(".characterAccessory").forEach(el=>el.addEventListener("change",()=>{
+   if(el.checked){
+    document.querySelectorAll(".characterAccessory").forEach(other=>{
+     if(other!==el&&other.dataset.category===el.dataset.category)other.checked=false;
+    });
+    const item=available.find(x=>x.accessory_id===el.value);
+    const colorInput=[...document.querySelectorAll(".characterPartColor")].find(input=>input.dataset.category===el.dataset.category);
+    if(colorInput&&/^#[0-9a-fA-F]{6}$/.test(item?.default_color||""))colorInput.value=item.default_color;
+   }
+   renderCharacterPreview();
+  }));
+  document.querySelectorAll("#characterEditor input:not(#characterAccessorySearch),#characterEditor select:not(#characterSelect):not(#characterAccessoryCategory)").forEach(el=>el.addEventListener("input",renderCharacterPreview));
+  $("characterAccessoryColor").onchange=()=>{
+   document.querySelectorAll(".characterPartColor").forEach(el=>el.value=$("characterAccessoryColor").value);
+   renderCharacterPreview();
+  };
+  if(savedCharacters.length){
+   const active=savedCharacters.find(x=>x.is_selected)||savedCharacters[0];
+   select.value=active.id;select.onchange();
+  }else{
+   select.value="";select.onchange();
+  }
+  setupDecalDrawing();
+  status.textContent="所持アクセサリー "+available.length+"種類 ／ 装備中 "+document.querySelectorAll(".characterAccessory:checked").length+"個 ／ キャラクター "+savedCharacters.length+"/10体。各カテゴリー1点ずつ装備できます。";
+ }catch(error){status.textContent=error.message;}
 }
 function renderDecalCanvas(){
  const canvas=$("characterDecalCanvas");if(!canvas)return;const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -308,7 +409,7 @@ function renderCharacterPreview(){
  }
  const w=Math.max(240,host.clientWidth||300);characterPreviewRenderer.setSize(w,260,false);characterPreviewCamera.aspect=w/260;characterPreviewCamera.updateProjectionMatrix();
  if(characterPreviewMesh){characterPreviewScene.remove(characterPreviewMesh);characterPreviewMesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}});}
- const appearance={accessoryIds:[...document.querySelectorAll(".characterAccessory:checked")].map(x=>x.value),colors:{body:$("characterBodyColor").value,accessory:$("characterAccessoryColor").value,...Object.fromEntries([...document.querySelectorAll(".characterPartColor")].map(el=>[el.dataset.category,el.value]))},decal:{text:$("characterDecal").value.trim(),shape:$("characterDecalShape").value,pattern:$("characterDecalPattern").value,target:$("characterDecalTarget").value,color:$("characterDecalColor").value,paths:characterDecalPaths}};
+ const appearance={accessoryIds:[...document.querySelectorAll(".characterAccessory:checked")].map(x=>x.value),colors:{body:$("characterBodyColor").value,accessory:$("characterAccessoryColor").value,accent:$("characterAccentColor").value,...Object.fromEntries([...document.querySelectorAll(".characterPartColor")].map(el=>[el.dataset.category,el.value]))},decal:{text:$("characterDecal").value.trim(),shape:$("characterDecalShape").value,pattern:$("characterDecalPattern").value,target:$("characterDecalTarget").value,color:$("characterDecalColor").value,paths:characterDecalPaths}};
  characterPreviewMesh=makeBean(0xff9b4a,"",appearance);characterPreviewMesh.position.y=-.12;characterPreviewMesh.rotation.y=characterPreviewRotation;characterPreviewScene.add(characterPreviewMesh);characterPreviewRenderer.render(characterPreviewScene,characterPreviewCamera);
 }
 async function saveCharacterEditor(){
