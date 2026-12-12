@@ -301,8 +301,8 @@ async function loadCharacterChoices(){
    const previous=select.value;
    [...select.options].filter(option=>option.dataset.customCharacter==="1").forEach(option=>option.remove());
    for(const character of characterChoiceCache){const option=new Option("★ "+String(character.character_name||"マイキャラクター"),"custom:"+character.id);option.dataset.customCharacter="1";select.add(option);}
-   const previousExists=characterChoiceCache.some(x=>"custom:"+x.id===previous);
-   select.value=previousExists?previous:(active?"custom:"+active.id:(select.querySelector('option[value="0"]')?"0":select.options[0]?.value||""));
+   const previousExists=characterChoiceCache.some(x=>"custom:"+x.id===previous),previousStandardExists=[...select.options].some(option=>option.value===previous);
+   select.value=previousExists?previous:(active?"custom:"+active.id:(previousStandardExists?previous:(select.querySelector('option[value="0"]')?"0":select.options[0]?.value||"")));
    select.onchange=()=>{
     const id=select.value.startsWith("custom:")?select.value.slice(7):"";
     const item=characterChoiceCache.find(x=>x.id===id)||null;
